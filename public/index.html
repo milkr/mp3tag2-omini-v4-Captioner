@@ -1,0 +1,1515 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MP3 to Tags - 音频标签提取</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      min-height: 100vh;
+      color: #e8e8e8;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .main-layout {
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .left-panel {
+      position: sticky;
+      top: 20px;
+    }
+
+    .right-panel {
+      min-width: 0;
+    }
+
+    @media (max-width: 960px) {
+      .main-layout {
+        grid-template-columns: 1fr;
+      }
+      .left-panel {
+        position: static;
+      }
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      background: linear-gradient(90deg, #e94560, #f39c12, #9b59b6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      color: #888;
+      font-size: 1.1rem;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 16px;
+      padding: 30px;
+      margin-bottom: 20px;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .card-title {
+      font-size: 1.2rem;
+      margin-bottom: 20px;
+      color: #f39c12;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      color: #aaa;
+      font-size: 0.9rem;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 12px 16px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      color: #fff;
+      font-size: 1rem;
+      transition: border-color 0.3s;
+    }
+
+    input:focus,
+    textarea:focus,
+    select:focus {
+      outline: none;
+      border-color: #e94560;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    .upload-area {
+      border: 2px dashed rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      padding: 40px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .upload-area:hover,
+    .upload-area.dragover {
+      border-color: #e94560;
+      background: rgba(233, 69, 96, 0.1);
+    }
+
+    .upload-area.has-file {
+      border-color: #2ecc71;
+      background: rgba(46, 204, 113, 0.1);
+    }
+
+    .upload-icon {
+      font-size: 3rem;
+      margin-bottom: 15px;
+    }
+
+    .upload-text {
+      color: #888;
+    }
+
+    .file-name {
+      margin-top: 10px;
+      color: #2ecc71;
+      font-weight: 500;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(90deg, #e94560, #9b59b6);
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(233, 69, 96, 0.3);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .result-card {
+      display: none;
+    }
+
+    .result-card.show {
+      display: block;
+    }
+
+    .result-section {
+      margin-bottom: 20px;
+    }
+
+    .result-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .result-label {
+      font-size: 0.9rem;
+      color: #f39c12;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .result-content {
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 8px;
+      padding: 20px;
+      white-space: pre-wrap;
+      line-height: 1.6;
+      font-size: 0.9rem;
+      font-family: 'Monaco', 'Menlo', monospace;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .result-content.description {
+      border-left: 3px solid #3498db;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      line-height: 1.8;
+      white-space: normal;
+    }
+
+    .result-content.description h2,
+    .result-content.description h3 {
+      color: #3498db;
+      margin-top: 16px;
+      margin-bottom: 8px;
+    }
+
+    .result-content.description h2:first-child,
+    .result-content.description h3:first-child {
+      margin-top: 0;
+    }
+
+    .result-content.description ul {
+      margin-left: 20px;
+      margin-bottom: 12px;
+    }
+
+    .result-content.description li {
+      margin-bottom: 4px;
+    }
+
+    .result-content.description strong {
+      color: #5dade2;
+    }
+
+    .result-content.tags {
+      border-left: 3px solid #2ecc71;
+    }
+
+    .result-content.readable {
+      border-left: 3px solid #9b59b6;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      line-height: 1.8;
+    }
+
+    .result-content.readable h2,
+    .result-content.readable h3 {
+      color: #f39c12;
+      margin-top: 16px;
+      margin-bottom: 8px;
+    }
+
+    .result-content.readable h2:first-child,
+    .result-content.readable h3:first-child {
+      margin-top: 0;
+    }
+
+    .result-content.readable ul {
+      margin-left: 20px;
+      margin-bottom: 12px;
+    }
+
+    .result-content.readable li {
+      margin-bottom: 4px;
+    }
+
+    .result-content.readable strong {
+      color: #e94560;
+    }
+
+    .result-content.readable code {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.9em;
+    }
+
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 30px;
+    }
+
+    .loading.show {
+      display: block;
+    }
+
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 3px solid rgba(255, 255, 255, 0.1);
+      border-top-color: #e94560;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 20px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .error {
+      background: rgba(231, 76, 60, 0.2);
+      border: 1px solid #e74c3c;
+      border-radius: 8px;
+      padding: 15px;
+      color: #e74c3c;
+      margin-top: 20px;
+      display: none;
+    }
+
+    .error.show {
+      display: block;
+    }
+
+    .usage-info {
+      margin-top: 15px;
+      padding: 10px;
+      background: rgba(52, 152, 219, 0.1);
+      border-radius: 8px;
+      font-size: 0.85rem;
+      color: #3498db;
+    }
+
+    .model-select {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .model-option {
+      flex: 1;
+      min-width: 150px;
+      padding: 15px;
+      background: rgba(0, 0, 0, 0.2);
+      border: 2px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.3s;
+      text-align: center;
+    }
+
+    .model-option:hover {
+      border-color: rgba(233, 69, 96, 0.5);
+    }
+
+    .model-option.selected {
+      border-color: #e94560;
+      background: rgba(233, 69, 96, 0.1);
+    }
+
+    .model-option input {
+      display: none;
+    }
+
+    .model-name {
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    .model-desc {
+      font-size: 0.8rem;
+      color: #888;
+    }
+
+    .api-key-hint {
+      font-size: 0.8rem;
+      color: #888;
+      margin-top: 8px;
+    }
+
+    .api-key-hint a {
+      color: #e94560;
+      text-decoration: none;
+    }
+
+    .api-key-hint a:hover {
+      text-decoration: underline;
+    }
+
+    .audio-preview {
+      margin-top: 15px;
+      display: none;
+    }
+
+    .audio-preview.show {
+      display: block;
+    }
+
+    .audio-preview audio {
+      width: 100%;
+      border-radius: 8px;
+    }
+
+    /* Toggle Switch */
+    .toggle-container {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 15px;
+      background: rgba(46, 204, 113, 0.1);
+      border: 1px solid rgba(46, 204, 113, 0.3);
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 50px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(255, 255, 255, 0.2);
+      transition: 0.3s;
+      border-radius: 26px;
+    }
+
+    .toggle-slider:before {
+      position: absolute;
+      content: "";
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.3s;
+      border-radius: 50%;
+    }
+
+    input:checked + .toggle-slider {
+      background-color: #2ecc71;
+    }
+
+    input:checked + .toggle-slider:before {
+      transform: translateX(24px);
+    }
+
+    .toggle-label {
+      font-size: 0.95rem;
+      color: #e8e8e8;
+    }
+
+    .toggle-desc {
+      font-size: 0.8rem;
+      color: #888;
+      margin-top: 4px;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 40px;
+      color: #666;
+      font-size: 0.85rem;
+    }
+
+    footer a {
+      color: #e94560;
+      text-decoration: none;
+    }
+
+    .copy-btn {
+      padding: 4px 12px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 4px;
+      color: #aaa;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .copy-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+    }
+
+    .copy-btn.copied {
+      background: rgba(46, 204, 113, 0.3);
+      border-color: #2ecc71;
+      color: #2ecc71;
+    }
+
+    /* Visual Tags */
+    .visual-tags {
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 8px;
+      padding: 20px;
+      border-left: 3px solid #e94560;
+    }
+
+    .tag-category {
+      margin-bottom: 16px;
+    }
+
+    .tag-category:last-child {
+      margin-bottom: 0;
+    }
+
+    .tag-category-name {
+      font-size: 0.8rem;
+      color: #888;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tag-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      border: 1px solid;
+      cursor: default;
+    }
+
+    .tag-chip .tag-conf {
+      font-size: 0.7rem;
+      opacity: 0.7;
+    }
+
+    /* Category colors */
+    .tag-chip.cat-style { background: rgba(233, 69, 96, 0.15); border-color: rgba(233, 69, 96, 0.4); color: #e94560; }
+    .tag-chip.cat-mood { background: rgba(155, 89, 182, 0.15); border-color: rgba(155, 89, 182, 0.4); color: #bb7fe2; }
+    .tag-chip.cat-instrument { background: rgba(52, 152, 219, 0.15); border-color: rgba(52, 152, 219, 0.4); color: #5dade2; }
+    .tag-chip.cat-usage { background: rgba(46, 204, 113, 0.15); border-color: rgba(46, 204, 113, 0.4); color: #2ecc71; }
+    .tag-chip.cat-keyword { background: rgba(243, 156, 18, 0.15); border-color: rgba(243, 156, 18, 0.4); color: #f39c12; }
+    .tag-chip.cat-info { background: rgba(149, 165, 166, 0.15); border-color: rgba(149, 165, 166, 0.4); color: #bdc3c7; }
+    .tag-chip.cat-texture { background: rgba(26, 188, 156, 0.15); border-color: rgba(26, 188, 156, 0.4); color: #1abc9c; }
+    .tag-chip.cat-domain { background: rgba(230, 126, 34, 0.15); border-color: rgba(230, 126, 34, 0.4); color: #e67e22; }
+    .tag-chip.cat-suno { background: rgba(241, 196, 15, 0.15); border-color: rgba(241, 196, 15, 0.4); color: #f1c40f; }
+
+    /* Waveform */
+    .waveform-container {
+      margin-top: 15px;
+      padding: 15px;
+      background: rgba(0, 0, 0, 0.2);
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: none;
+    }
+
+    .waveform-container.show {
+      display: block;
+    }
+
+    #waveform {
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .waveform-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .waveform-title {
+      font-size: 0.9rem;
+      color: #f39c12;
+    }
+
+    .detect-btn {
+      padding: 6px 16px;
+      background: linear-gradient(90deg, #e94560, #9b59b6);
+      border: none;
+      border-radius: 4px;
+      color: #fff;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .detect-btn:hover:not(:disabled) {
+      opacity: 0.85;
+    }
+
+    .detect-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .chorus-info {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: #888;
+    }
+
+    .chorus-legend {
+      display: flex;
+      gap: 16px;
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: #888;
+    }
+
+    .legend-chorus::before {
+      content: '';
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      margin-right: 4px;
+      vertical-align: middle;
+      background: rgba(233, 69, 96, 0.35);
+    }
+
+    /* Settings Popover */
+    .settings-wrapper {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      z-index: 100;
+    }
+
+    .settings-toggle {
+      padding: 8px 16px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 8px;
+      color: #aaa;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .settings-toggle:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+    }
+
+    .settings-toggle.has-key {
+      border-color: rgba(46, 204, 113, 0.4);
+      color: #2ecc71;
+    }
+
+    .settings-panel {
+      display: none;
+      position: absolute;
+      top: 100%;
+      right: 0;
+      margin-top: 8px;
+      width: 380px;
+      background: rgba(22, 33, 62, 0.98);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      padding: 24px;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    .settings-panel.show {
+      display: block;
+    }
+
+    .settings-panel .card-title {
+      font-size: 1rem;
+      margin-bottom: 16px;
+    }
+  </style>
+  <script src="https://unpkg.com/wavesurfer.js@6.6.4"></script>
+  <script src="https://unpkg.com/wavesurfer.js@6.6.4/dist/plugin/wavesurfer.regions.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🎵 MP3 to Tags</h1>
+      <p class="subtitle">使用阿里云 Qwen-Omni 模型智能分析音频，提取标签</p>
+    </header>
+
+    <div class="settings-wrapper">
+      <button class="settings-toggle" id="settingsToggle" onclick="toggleSettings()">⚙️ 配置</button>
+      <div class="settings-panel" id="settingsPanel">
+        <h2 class="card-title">⚙️ 配置</h2>
+        <div class="form-group">
+          <label for="apiKey">API Key (DashScope)</label>
+          <input type="password" id="apiKey" placeholder="请输入您的阿里云 DashScope API Key">
+          <p class="api-key-hint">
+            没有 API Key？前往
+            <a href="https://bailian.console.aliyun.com/?apiKey=1" target="_blank">阿里云百炼控制台</a>
+            获取
+          </p>
+        </div>
+        <div class="form-group">
+          <label>选择模型</label>
+          <div class="model-select">
+            <label class="model-option selected">
+              <input type="radio" name="model" value="qwen3-omni-flash" checked>
+              <div class="model-name">Qwen3-Omni-Flash</div>
+              <div class="model-desc">推荐，最新全模态模型</div>
+            </label>
+            <label class="model-option">
+              <input type="radio" name="model" value="qwen-omni-turbo">
+              <div class="model-name">Qwen-Omni-Turbo</div>
+              <div class="model-desc">旧版本</div>
+            </label>
+          </div>
+        </div>
+        <div class="toggle-container">
+          <label class="toggle-switch">
+            <input type="checkbox" id="enableTagExtraction" checked>
+            <span class="toggle-slider"></span>
+          </label>
+          <div>
+            <div class="toggle-label">启用结构化标签提取</div>
+            <div class="toggle-desc">将音频描述转换为 JSON 格式的标签（使用 Qwen-Plus 模型）</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="main-layout">
+    <div class="left-panel">
+
+    <div class="card">
+      <h2 class="card-title">🎧 上传音频</h2>
+      <div class="upload-area" id="uploadArea">
+        <div class="upload-icon">📁</div>
+        <div class="upload-text">点击或拖拽音频文件到这里</div>
+        <div class="upload-text" style="font-size: 0.85rem; margin-top: 10px;">支持 MP3, WAV, FLAC, M4A, OGG, AAC (最大 7MB)</div>
+        <div class="file-name" id="fileName"></div>
+        <input type="file" id="audioInput" accept="audio/*" hidden>
+      </div>
+      <div class="audio-preview" id="audioPreview">
+        <audio id="audioPlayer" controls></audio>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">💬 分析提示词（可选）</h2>
+      <div class="form-group">
+        <textarea id="prompt" placeholder="留空使用模型默认输出，或输入自定义提示词来引导分析方向"></textarea>
+      </div>
+    </div>
+
+    <button class="btn" id="analyzeBtn" disabled>🔍 开始分析</button>
+
+    <div class="error" id="errorBox"></div>
+
+    </div><!-- end left-panel -->
+
+    <div class="right-panel">
+
+    <div class="waveform-container" id="waveformContainer">
+      <div class="waveform-header">
+        <span class="waveform-title">🎵 波形 & 高潮段落</span>
+        <button class="detect-btn" id="detectChorusBtn">检测高潮</button>
+      </div>
+      <div id="waveform"></div>
+      <div class="chorus-info" id="chorusInfo"></div>
+    </div>
+
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <div id="loadingText">正在分析音频，请稍候...</div>
+      <div style="font-size: 0.85rem; color: #888; margin-top: 10px;">根据音频长度，可能需要 10-60 秒</div>
+    </div>
+
+    <div class="card result-card" id="resultCard">
+      <h2 class="card-title">📊 分析结果</h2>
+
+      <div class="result-section">
+        <div class="result-label">
+          <span>🎤 Qwen-Omni 原始描述</span>
+          <button class="copy-btn" onclick="copyContent('descriptionContent')">复制</button>
+        </div>
+        <div class="result-content description" id="descriptionContent"></div>
+      </div>
+
+      <div class="result-section" id="tagsSection" style="display: none;">
+        <div class="result-label">
+          <span>🏷️ 结构化标签 (JSON)</span>
+          <button class="copy-btn" onclick="copyContent('tagsContent')">复制</button>
+        </div>
+        <div class="result-content tags" id="tagsContent"></div>
+      </div>
+
+      <div class="result-section" id="visualTagsSection" style="display: none;">
+        <div class="result-label">
+          <span>🏷️ 可视化标签</span>
+          <button class="copy-btn" onclick="copyVisualTags()">复制</button>
+        </div>
+        <div class="visual-tags" id="visualTagsContent"></div>
+      </div>
+
+      <div class="result-section" id="readableSection" style="display: none;">
+        <div class="result-label">
+          <span>📋 可读版摘要</span>
+          <button class="copy-btn" onclick="copyContent('readableContent')">复制</button>
+        </div>
+        <div class="result-content readable" id="readableContent"></div>
+      </div>
+
+      <div class="usage-info" id="usageInfo"></div>
+    </div>
+
+    </div><!-- end right-panel -->
+    </div><!-- end main-layout -->
+
+    <footer>
+      <p>Powered by <a href="https://help.aliyun.com/zh/model-studio/qwen-omni" target="_blank">阿里云 Qwen-Omni</a> + <a href="https://help.aliyun.com/zh/model-studio/qwen-api-reference/" target="_blank">Qwen-Plus</a></p>
+    </footer>
+  </div>
+
+  <script>
+    // --- Settings Panel ---
+    function toggleSettings() {
+      document.getElementById('settingsPanel').classList.toggle('show');
+    }
+
+    // 点击面板外部关闭
+    document.addEventListener('click', (e) => {
+      const wrapper = document.querySelector('.settings-wrapper');
+      if (!wrapper.contains(e.target)) {
+        document.getElementById('settingsPanel').classList.remove('show');
+      }
+    });
+
+    // 更新配置按钮状态（有 key 时显示绿色）
+    function updateSettingsToggle() {
+      const btn = document.getElementById('settingsToggle');
+      if (apiKeyInput.value.trim()) {
+        btn.classList.add('has-key');
+        btn.textContent = '⚙️ 已配置';
+      } else {
+        btn.classList.remove('has-key');
+        btn.textContent = '⚙️ 配置';
+      }
+    }
+
+    const uploadArea = document.getElementById('uploadArea');
+    const audioInput = document.getElementById('audioInput');
+    const fileName = document.getElementById('fileName');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const apiKeyInput = document.getElementById('apiKey');
+    const promptInput = document.getElementById('prompt');
+    const loading = document.getElementById('loading');
+    const loadingText = document.getElementById('loadingText');
+    const resultCard = document.getElementById('resultCard');
+    const descriptionContent = document.getElementById('descriptionContent');
+    const tagsContent = document.getElementById('tagsContent');
+    const tagsSection = document.getElementById('tagsSection');
+    const readableSection = document.getElementById('readableSection');
+    const readableContent = document.getElementById('readableContent');
+    const usageInfo = document.getElementById('usageInfo');
+    const errorBox = document.getElementById('errorBox');
+    const audioPreview = document.getElementById('audioPreview');
+    const audioPlayer = document.getElementById('audioPlayer');
+    const modelOptions = document.querySelectorAll('.model-option');
+    const enableTagExtraction = document.getElementById('enableTagExtraction');
+
+    let selectedFile = null;
+    let wavesurfer = null;
+    let regionsPlugin = null;
+
+    // --- WaveSurfer ---
+    function initWaveSurfer(file) {
+      if (wavesurfer) {
+        wavesurfer.destroy();
+        wavesurfer = null;
+      }
+
+      const container = document.getElementById('waveformContainer');
+      container.classList.add('show');
+      document.getElementById('chorusInfo').textContent = '';
+
+      regionsPlugin = WaveSurfer.regions.create({});
+
+      wavesurfer = WaveSurfer.create({
+        container: '#waveform',
+        waveColor: 'rgba(228, 228, 228, 0.4)',
+        progressColor: '#e94560',
+        cursorColor: '#f39c12',
+        barWidth: 2,
+        barGap: 1,
+        barRadius: 2,
+        height: 100,
+        responsive: true,
+        backend: 'WebAudio',
+        plugins: [regionsPlugin]
+      });
+
+      wavesurfer.loadBlob(file);
+
+      wavesurfer.on('seek', (progress) => {
+        audioPlayer.currentTime = progress * wavesurfer.getDuration();
+      });
+
+      wavesurfer.on('ready', () => {
+        document.getElementById('chorusInfo').textContent = '波形已加载，点击"检测高潮"分析高潮段落';
+      });
+
+      wavesurfer.on('region-click', (region, e) => {
+        e.stopPropagation();
+        audioPlayer.currentTime = region.start;
+        audioPlayer.play();
+      });
+    }
+
+    // --- 高潮检测算法（改进版：能量+频谱+结构分析）---
+    async function detectChorus(file) {
+      const arrayBuffer = await file.arrayBuffer();
+      const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+
+      // 混合为单声道
+      let channelData;
+      if (audioBuffer.numberOfChannels >= 2) {
+        const left = audioBuffer.getChannelData(0);
+        const right = audioBuffer.getChannelData(1);
+        channelData = new Float32Array(left.length);
+        for (let i = 0; i < left.length; i++) channelData[i] = (left[i] + right[i]) / 2;
+      } else {
+        channelData = audioBuffer.getChannelData(0);
+      }
+
+      const sampleRate = audioBuffer.sampleRate;
+      const duration = audioBuffer.duration;
+      const fftSize = 2048;
+      const hopSize = Math.floor(0.05 * sampleRate); // 50ms
+
+      // --- Step 1: 用 OfflineAudioContext + AnalyserNode 做真正的 FFT 频谱分析 ---
+      const offlineCtx = new OfflineAudioContext(1, channelData.length, sampleRate);
+      const source = offlineCtx.createBufferSource();
+      const analyserBuffer = offlineCtx.createBuffer(1, channelData.length, sampleRate);
+      analyserBuffer.getChannelData(0).set(channelData);
+      source.buffer = analyserBuffer;
+      source.connect(offlineCtx.destination);
+      source.start();
+      await offlineCtx.startRendering();
+
+      // --- Step 2: 逐帧计算 RMS + 频谱质心（用真实 FFT）---
+      const frames = [];
+      const halfFFT = fftSize / 2;
+
+      for (let i = 0; i + fftSize <= channelData.length; i += hopSize) {
+        // RMS 能量
+        let rmsSum = 0;
+        for (let j = 0; j < fftSize; j++) rmsSum += channelData[i + j] * channelData[i + j];
+        const rms = Math.sqrt(rmsSum / fftSize);
+
+        // 手动 DFT 频谱质心（简化版：只算前 256 个频率 bin 够用了）
+        const numBins = 256;
+        const magnitudes = new Float32Array(numBins);
+        for (let k = 0; k < numBins; k++) {
+          let re = 0, im = 0;
+          const step = Math.max(1, Math.floor(fftSize / 512)); // 降采样加速
+          for (let n = 0; n < fftSize; n += step) {
+            const angle = -2 * Math.PI * k * n / fftSize;
+            re += channelData[i + n] * Math.cos(angle);
+            im += channelData[i + n] * Math.sin(angle);
+          }
+          magnitudes[k] = Math.sqrt(re * re + im * im);
+        }
+
+        // 频谱质心 = sum(k * mag[k]) / sum(mag[k])
+        let weightedSum = 0, magSum = 0;
+        for (let k = 0; k < numBins; k++) {
+          weightedSum += k * magnitudes[k];
+          magSum += magnitudes[k];
+        }
+        const centroid = magSum > 0 ? weightedSum / magSum : 0;
+
+        // 频谱通量（相邻帧差异，衡量变化剧烈程度）
+        let flux = 0;
+        if (frames.length > 0 && frames[frames.length - 1].magnitudes) {
+          const prev = frames[frames.length - 1].magnitudes;
+          for (let k = 0; k < numBins; k++) {
+            const diff = magnitudes[k] - prev[k];
+            if (diff > 0) flux += diff * diff;
+          }
+          flux = Math.sqrt(flux);
+        }
+
+        frames.push({
+          time: i / sampleRate,
+          rms,
+          centroid,
+          flux,
+          magnitudes
+        });
+      }
+
+      if (frames.length === 0) { audioContext.close(); return []; }
+
+      // --- Step 3: 归一化所有特征 ---
+      const maxRms = Math.max(...frames.map(f => f.rms)) || 1;
+      const maxCentroid = Math.max(...frames.map(f => f.centroid)) || 1;
+      const maxFlux = Math.max(...frames.map(f => f.flux)) || 1;
+
+      frames.forEach(f => {
+        f.normRms = f.rms / maxRms;
+        f.normCentroid = f.centroid / maxCentroid;
+        f.normFlux = f.flux / maxFlux;
+        // 综合得分：能量 40% + 频谱质心 30% + 频谱通量 30%
+        f.score = f.normRms * 0.4 + f.normCentroid * 0.3 + f.normFlux * 0.3;
+      });
+
+      // 释放 magnitudes 内存
+      frames.forEach(f => delete f.magnitudes);
+
+      // --- Step 4: 长窗口平滑（5s）---
+      const smoothWin = Math.floor(5.0 / 0.05);
+      const smoothed = frames.map((_, i) => {
+        const s = Math.max(0, i - Math.floor(smoothWin / 2));
+        const e = Math.min(frames.length, i + Math.floor(smoothWin / 2) + 1);
+        let sum = 0;
+        for (let j = s; j < e; j++) sum += frames[j].score;
+        return sum / (e - s);
+      });
+
+      // --- Step 5: 自适应阈值（P75-P90 之间）---
+      const sorted = [...smoothed].sort((a, b) => a - b);
+      const p75 = sorted[Math.floor(sorted.length * 0.75)];
+      const p90 = sorted[Math.floor(sorted.length * 0.90)];
+      const threshold = (p75 + p90) / 2;
+
+      // 忽略开头和结尾各 5s
+      const skipFrames = Math.floor(5.0 / 0.05);
+
+      // --- Step 6: 提取高于阈值的区域 ---
+      const highRegions = [];
+      let regionStart = null;
+      for (let i = skipFrames; i < smoothed.length - skipFrames; i++) {
+        if (smoothed[i] >= threshold && regionStart === null) {
+          regionStart = i;
+        } else if (smoothed[i] < threshold && regionStart !== null) {
+          highRegions.push({ start: regionStart, end: i });
+          regionStart = null;
+        }
+      }
+      if (regionStart !== null) {
+        highRegions.push({ start: regionStart, end: smoothed.length - skipFrames });
+      }
+
+      // --- Step 7: 合并 (间隔<3s)，过滤 (<8s) ---
+      const mergeGap = Math.floor(3.0 / 0.05);
+      const minDur = Math.floor(8.0 / 0.05);
+
+      const merged = [];
+      for (const r of highRegions) {
+        if (merged.length > 0 && r.start - merged[merged.length - 1].end < mergeGap) {
+          merged[merged.length - 1].end = r.end;
+        } else {
+          merged.push({ ...r });
+        }
+      }
+
+      let candidates = merged
+        .filter(r => (r.end - r.start) >= minDur)
+        .map(r => {
+          let scoreSum = 0;
+          for (let i = r.start; i < r.end; i++) scoreSum += smoothed[i];
+          return {
+            startTime: frames[r.start].time,
+            endTime: frames[Math.min(r.end, frames.length - 1)].time,
+            avgScore: scoreSum / (r.end - r.start)
+          };
+        });
+
+      // 最多保留 4 个，按得分排序
+      if (candidates.length > 4) {
+        candidates.sort((a, b) => b.avgScore - a.avgScore);
+        candidates = candidates.slice(0, 4);
+        candidates.sort((a, b) => a.startTime - b.startTime);
+      }
+
+      // --- Step 8: 兜底：如果没检测到，降低阈值取最高能量段 ---
+      if (candidates.length === 0) {
+        // 找全局得分最高的连续 15s 区域
+        const windowLen = Math.floor(15.0 / 0.05);
+        let bestStart = skipFrames, bestScore = -1;
+        for (let i = skipFrames; i + windowLen < smoothed.length - skipFrames; i++) {
+          let sum = 0;
+          for (let j = i; j < i + windowLen; j++) sum += smoothed[j];
+          if (sum > bestScore) {
+            bestScore = sum;
+            bestStart = i;
+          }
+        }
+        candidates = [{
+          startTime: frames[bestStart].time,
+          endTime: frames[Math.min(bestStart + windowLen, frames.length - 1)].time,
+          avgScore: bestScore / windowLen
+        }];
+      }
+
+      audioContext.close();
+      return candidates;
+    }
+
+    function formatTime(seconds) {
+      const m = Math.floor(seconds / 60);
+      const s = Math.floor(seconds % 60);
+      return `${m}:${s.toString().padStart(2, '0')}`;
+    }
+
+    // --- 检测高潮按钮 ---
+    document.getElementById('detectChorusBtn').addEventListener('click', async () => {
+      if (!selectedFile) return;
+
+      const btn = document.getElementById('detectChorusBtn');
+      const info = document.getElementById('chorusInfo');
+      btn.textContent = '检测中...';
+      btn.disabled = true;
+      info.textContent = '正在分析音频能量分布...';
+
+      try {
+        const sections = await detectChorus(selectedFile);
+
+        if (wavesurfer) wavesurfer.clearRegions();
+
+        if (sections.length === 0) {
+          info.textContent = '未检测到明显的高潮段落（音频能量较均匀）';
+        } else {
+          sections.forEach((section) => {
+            wavesurfer.addRegion({
+              start: section.startTime,
+              end: section.endTime,
+              color: 'rgba(233, 69, 96, 0.25)',
+              drag: false,
+              resize: false
+            });
+          });
+
+          const desc = sections.map((s, i) =>
+            `高潮 ${i + 1}: ${formatTime(s.startTime)} - ${formatTime(s.endTime)}`
+          ).join('  |  ');
+          info.innerHTML = `检测到 ${sections.length} 个高潮段落：${desc}` +
+            '<div class="chorus-legend"><span class="legend-chorus">高潮段落</span></div>';
+        }
+      } catch (err) {
+        info.textContent = '检测失败: ' + err.message;
+      } finally {
+        btn.textContent = '检测高潮';
+        btn.disabled = false;
+      }
+    });
+
+    // Load saved API key
+    const savedApiKey = localStorage.getItem('dashscope_api_key');
+    if (savedApiKey) {
+      apiKeyInput.value = savedApiKey;
+    }
+    updateSettingsToggle();
+
+    // Save API key on change
+    apiKeyInput.addEventListener('change', () => {
+      localStorage.setItem('dashscope_api_key', apiKeyInput.value);
+      updateSettingsToggle();
+      checkReady();
+    });
+
+    // Model selection
+    modelOptions.forEach(option => {
+      option.addEventListener('click', () => {
+        modelOptions.forEach(o => o.classList.remove('selected'));
+        option.classList.add('selected');
+        option.querySelector('input').checked = true;
+      });
+    });
+
+    // Upload area events
+    uploadArea.addEventListener('click', () => audioInput.click());
+
+    uploadArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadArea.classList.add('dragover');
+    });
+
+    uploadArea.addEventListener('dragleave', () => {
+      uploadArea.classList.remove('dragover');
+    });
+
+    uploadArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadArea.classList.remove('dragover');
+      const files = e.dataTransfer.files;
+      if (files.length > 0 && files[0].type.startsWith('audio/')) {
+        handleFile(files[0]);
+      }
+    });
+
+    audioInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        handleFile(e.target.files[0]);
+      }
+    });
+
+    const MAX_FILE_SIZE = 7 * 1024 * 1024; // 7MB
+
+    function handleFile(file) {
+      // Check file size
+      if (file.size > MAX_FILE_SIZE) {
+        errorBox.textContent = `❌ 文件太大 (${(file.size / 1024 / 1024).toFixed(1)}MB)，请上传小于 7MB 的音频文件`;
+        errorBox.classList.add('show');
+        return;
+      }
+      errorBox.classList.remove('show');
+
+      selectedFile = file;
+      fileName.textContent = `📄 ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
+      uploadArea.classList.add('has-file');
+
+      // Show audio preview
+      const url = URL.createObjectURL(file);
+      audioPlayer.src = url;
+      audioPreview.classList.add('show');
+
+      // Init waveform
+      initWaveSurfer(file);
+
+      checkReady();
+    }
+
+    function checkReady() {
+      analyzeBtn.disabled = !(selectedFile && apiKeyInput.value.trim());
+    }
+
+    apiKeyInput.addEventListener('input', checkReady);
+
+    function copyContent(elementId) {
+      const content = document.getElementById(elementId).textContent;
+      navigator.clipboard.writeText(content).then(() => {
+        const btn = event.target;
+        btn.textContent = '已复制!';
+        btn.classList.add('copied');
+        setTimeout(() => {
+          btn.textContent = '复制';
+          btn.classList.remove('copied');
+        }, 2000);
+      });
+    }
+
+    function formatJson(str) {
+      try {
+        const trimmed = str.trim();
+        // Remove markdown code blocks if present
+        let jsonStr = trimmed;
+        if (trimmed.startsWith('```')) {
+          jsonStr = trimmed.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '');
+        }
+        if (jsonStr.startsWith('{') || jsonStr.startsWith('[')) {
+          const parsed = JSON.parse(jsonStr);
+          return JSON.stringify(parsed, null, 2);
+        }
+      } catch (e) {
+        // Not valid JSON
+      }
+      return str;
+    }
+
+    // Simple markdown renderer
+    function renderMarkdown(md) {
+      let html = md
+        // Escape HTML
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        // Headers
+        .replace(/^### (.*$)/gm, '<h3>$1</h3>')
+        .replace(/^## (.*$)/gm, '<h2>$1</h2>')
+        .replace(/^# (.*$)/gm, '<h1>$1</h1>')
+        // Bold
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        // Italic
+        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+        // Inline code
+        .replace(/`(.*?)`/g, '<code>$1</code>')
+        // Unordered lists
+        .replace(/^\- (.*$)/gm, '<li>$1</li>')
+        // Line breaks
+        .replace(/\n\n/g, '</p><p>')
+        .replace(/\n/g, '<br>');
+
+      // Wrap lists
+      html = html.replace(/(<li>.*<\/li>)/gs, '<ul>$1</ul>');
+      // Clean up multiple ul tags
+      html = html.replace(/<\/ul>\s*<ul>/g, '');
+
+      return '<p>' + html + '</p>';
+    }
+
+    function renderVisualTags(jsonStr) {
+      try {
+        let str = jsonStr.trim();
+        if (str.startsWith('```')) str = str.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '');
+        const data = JSON.parse(str);
+        const container = document.getElementById('visualTagsContent');
+        container.innerHTML = '';
+
+        const categories = [];
+
+        // 一级分类：只显示"歌曲"或"配乐"
+        let primaryType = '';
+        if (data['一级分类']) {
+          const c = data['一级分类'];
+          if (c['类型'] && c['类型'] !== 'unknown') {
+            primaryType = c['类型'];
+            categories.push({ name: '一级分类', items: [{ tag: c['类型'], conf: c['conf'] }], cls: 'cat-info' });
+          }
+        }
+
+        // 二级分类：歌曲→音乐风格，配乐→使用场景
+        if (data['二级分类']) {
+          const s = data['二级分类'];
+          if (s['标签']?.length) {
+            const cls = primaryType === '歌曲' ? 'cat-style' : 'cat-domain';
+            const name = primaryType === '歌曲' ? '音乐风格' : '使用场景';
+            categories.push({ name: name, items: s['标签'], cls: cls });
+          }
+        }
+
+        // 标签
+        if (data['标签']) {
+          const t = data['标签'];
+          // 使用场景：仅配乐时显示（与二级分类合并补充）
+          if (primaryType === '配乐' && t['使用场景']?.length) {
+            // 检查是否和二级分类重复，避免重复显示
+            const existing = categories.find(c => c.name === '使用场景');
+            if (existing) {
+              const existingTags = new Set(existing.items.map(i => i.tag));
+              t['使用场景'].forEach(item => {
+                if (!existingTags.has(item.tag)) existing.items.push(item);
+              });
+            } else {
+              categories.push({ name: '使用场景', items: t['使用场景'], cls: 'cat-usage' });
+            }
+          }
+          if (t['情绪']?.length) categories.push({ name: '情绪', items: t['情绪'], cls: 'cat-mood' });
+
+          // 乐器
+          if (t['音乐参数']) {
+            const p = t['音乐参数'];
+            if (p['乐器']?.length) categories.push({ name: '乐器', items: p['乐器'], cls: 'cat-instrument' });
+          }
+        }
+
+        // 反推提示词
+        if (data['反推提示词']) {
+          const pr = data['反推提示词'];
+          if (pr['中文']) categories.push({ name: '反推提示词（中文）', items: [{ tag: pr['中文'] }], cls: 'cat-suno' });
+          if (pr['英文']) categories.push({ name: '反推提示词（English）', items: [{ tag: pr['英文'] }], cls: 'cat-keyword' });
+        }
+
+        // Render
+        categories.forEach(cat => {
+          const div = document.createElement('div');
+          div.className = 'tag-category';
+          div.innerHTML = `<div class="tag-category-name">${cat.name}</div><div class="tag-list">${
+            cat.items.filter(i => i.tag && i.tag !== 'unknown' && (i.conf === undefined || i.conf === null || i.conf >= 0.85)).map(i => {
+              const confStr = (i.conf !== undefined && i.conf !== null && i.conf !== 0) ? `<span class="tag-conf">${Math.round(i.conf * 100)}%</span>` : '';
+              return `<span class="tag-chip ${cat.cls}">${i.tag}${confStr}</span>`;
+            }).join('')
+          }</div>`;
+          if (div.querySelector('.tag-list').children.length > 0) container.appendChild(div);
+        });
+
+        return container.children.length > 0;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function copyVisualTags() {
+      const container = document.getElementById('visualTagsContent');
+      const lines = [];
+      container.querySelectorAll('.tag-category').forEach(cat => {
+        const name = cat.querySelector('.tag-category-name').textContent;
+        const tags = Array.from(cat.querySelectorAll('.tag-chip')).map(c => c.textContent.trim());
+        lines.push(name + ': ' + tags.join(', '));
+      });
+      navigator.clipboard.writeText(lines.join('\n')).then(() => {
+        const btn = event.target;
+        btn.textContent = '已复制!';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = '复制'; btn.classList.remove('copied'); }, 2000);
+      });
+    }
+
+    analyzeBtn.addEventListener('click', async () => {
+      const apiKey = apiKeyInput.value.trim();
+      const prompt = promptInput.value.trim();
+      const model = document.querySelector('input[name="model"]:checked').value;
+      const extractTags = enableTagExtraction.checked;
+
+      if (!apiKey || !selectedFile) return;
+
+      // Reset UI
+      errorBox.classList.remove('show');
+      resultCard.classList.remove('show');
+      loading.classList.add('show');
+      analyzeBtn.disabled = true;
+
+      const formData = new FormData();
+      formData.append('audio', selectedFile);
+      formData.append('prompt', prompt);
+      formData.append('model', model);
+      formData.append('enableTagExtraction', extractTags.toString());
+
+      try {
+        // Update loading text based on mode
+        if (extractTags) {
+          loadingText.textContent = '步骤 1/2: 分析音频...';
+        } else {
+          loadingText.textContent = '正在分析音频...';
+        }
+
+        const response = await fetch('/api/analyze', {
+          method: 'POST',
+          headers: {
+            'X-API-Key': apiKey
+          },
+          body: formData
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || data.error) {
+          throw new Error(data.error || data.message || 'Request failed');
+        }
+
+        // Display audio description (strip trailing AI pleasantries)
+        let desc = data.audioDescription || 'No response';
+        // 去掉末尾的反问/引导段落（可能跨多行，从匹配到的引导句开始砍到底）
+        // 支持中英文括号开头、emoji开头等各种变体
+        desc = desc.replace(/\n+[（(]?\s*(如果你|如需|如果需要|欢迎|如果有|如有|希望|想了解|需要我|要不要|还可以告诉我|也可以告诉我|我可以帮你|我可以为你|有什么|有任何|或者，如果|若你|若需|若有)[\s\S]*$/m, '');
+        // 清理末尾残留的分隔线、空行、纯emoji祝福行
+        desc = desc.replace(/[\s\n]*---[\s\n]*$/, '');
+        desc = desc.replace(/[\s\n]*---[\s\n]*$/, '');
+        // 去掉末尾纯祝福/emoji行（如 "🎉 新年快乐！..."）
+        desc = desc.replace(/\n+[🎉🎵🎶🧧✨💫🌟🎊🎈😊]+\s*[^\n]{0,50}$/, '');
+        descriptionContent.innerHTML = renderMarkdown(desc.trim());
+
+        // Display structured tags if available
+        const visualTagsSection = document.getElementById('visualTagsSection');
+        if (data.structuredTags) {
+          tagsSection.style.display = 'block';
+          tagsContent.textContent = formatJson(data.structuredTags);
+          // Render visual tags
+          if (renderVisualTags(data.structuredTags)) {
+            visualTagsSection.style.display = 'block';
+          } else {
+            visualTagsSection.style.display = 'none';
+          }
+        } else {
+          tagsSection.style.display = 'none';
+          visualTagsSection.style.display = 'none';
+        }
+
+        // Display readable version if available
+        if (data.readableVersion) {
+          readableSection.style.display = 'block';
+          readableContent.innerHTML = renderMarkdown(data.readableVersion);
+        } else {
+          readableSection.style.display = 'none';
+        }
+
+        if (data.usage) {
+          usageInfo.innerHTML = `
+            <strong>Token 使用：</strong>
+            输入 ${data.usage.prompt_tokens || data.usage.input_tokens || 0} |
+            输出 ${data.usage.completion_tokens || data.usage.output_tokens || 0} |
+            总计 ${data.usage.total_tokens || 0}
+          `;
+        }
+
+        resultCard.classList.add('show');
+      } catch (error) {
+        errorBox.textContent = `❌ 错误：${error.message}`;
+        errorBox.classList.add('show');
+      } finally {
+        loading.classList.remove('show');
+        analyzeBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
