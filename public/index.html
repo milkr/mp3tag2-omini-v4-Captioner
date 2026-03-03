@@ -222,6 +222,32 @@
       white-space: normal;
     }
 
+    .result-content.optimized {
+      border-left: 3px solid #bb7fe2;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      line-height: 1.9;
+      white-space: normal;
+      background: rgba(155, 89, 182, 0.08);
+      padding: 16px 18px;
+      border-radius: 0 8px 8px 0;
+    }
+
+    .result-content.optimized h2,
+    .result-content.optimized h3 {
+      color: #bb7fe2;
+      margin-top: 16px;
+      margin-bottom: 8px;
+    }
+
+    .result-content.optimized h2:first-child,
+    .result-content.optimized h3:first-child {
+      margin-top: 0;
+    }
+
+    .result-content.optimized strong {
+      color: #d4a5e8;
+    }
+
     .result-content.description h2,
     .result-content.description h3 {
       color: #3498db;
@@ -508,6 +534,91 @@
       color: #2ecc71;
     }
 
+    /* Collapsible Section */
+    .collapsible-section {
+      margin-top: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .collapsible-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 15px 20px;
+      background: rgba(255, 255, 255, 0.03);
+      cursor: pointer;
+      transition: background 0.2s;
+      user-select: none;
+    }
+
+    .collapsible-header:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .collapsible-icon {
+      transition: transform 0.3s;
+      font-size: 0.8rem;
+      color: #888;
+    }
+
+    .collapsible-header.open .collapsible-icon {
+      transform: rotate(90deg);
+    }
+
+    .collapsible-content {
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    /* Prompt Tabs */
+    .prompt-tabs {
+      display: flex;
+      gap: 0;
+      margin-bottom: 15px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .prompt-tab {
+      padding: 10px 20px;
+      background: transparent;
+      border: none;
+      color: #888;
+      cursor: pointer;
+      transition: all 0.2s;
+      border-bottom: 2px solid transparent;
+      font-size: 0.9rem;
+    }
+
+    .prompt-tab:hover {
+      color: #e8e8e8;
+    }
+
+    .prompt-tab.active {
+      color: #e94560;
+      border-bottom-color: #e94560;
+    }
+
+    .prompt-content {
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 12px;
+      min-height: 80px;
+      white-space: pre-wrap;
+      line-height: 1.8;
+      font-size: 0.95rem;
+    }
+
+    .prompt-content.active-tab {
+      border-left: 3px solid #e94560;
+    }
+
+    .prompt-actions {
+      display: flex;
+      justify-content: flex-end;
+    }
+
     /* Visual Tags */
     .visual-tags {
       background: rgba(0, 0, 0, 0.3);
@@ -564,6 +675,321 @@
     .tag-chip.cat-texture { background: rgba(26, 188, 156, 0.15); border-color: rgba(26, 188, 156, 0.4); color: #1abc9c; }
     .tag-chip.cat-domain { background: rgba(230, 126, 34, 0.15); border-color: rgba(230, 126, 34, 0.4); color: #e67e22; }
     .tag-chip.cat-suno { background: rgba(241, 196, 15, 0.15); border-color: rgba(241, 196, 15, 0.4); color: #f1c40f; }
+    .tag-chip.cat-suno-v2 { background: rgba(231, 76, 60, 0.15); border-color: rgba(231, 76, 60, 0.4); color: #e74c3c; }
+
+    /* View Tabs */
+    .view-tabs {
+      display: flex;
+      justify-content: center;
+      gap: 0;
+      margin-bottom: 30px;
+    }
+
+    .view-tab {
+      padding: 12px 32px;
+      background: transparent;
+      border: none;
+      color: #888;
+      cursor: pointer;
+      font-size: 1.05rem;
+      border-bottom: 3px solid transparent;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .view-tab:hover { color: #e8e8e8; }
+    .view-tab.active { color: #e94560; border-bottom-color: #e94560; }
+
+    .view-tab .tab-badge {
+      display: inline-block;
+      background: rgba(233, 69, 96, 0.3);
+      color: #e94560;
+      font-size: 0.75rem;
+      padding: 1px 7px;
+      border-radius: 10px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    .view-content { display: none; }
+    .view-content.active { display: block; }
+
+    /* Result Tabs (inside result card) */
+    .result-tabs {
+      display: flex;
+      gap: 0;
+      margin-bottom: 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .result-tab {
+      padding: 10px 20px;
+      background: transparent;
+      border: none;
+      color: #888;
+      cursor: pointer;
+      font-size: 0.92rem;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+
+    .result-tab:hover { color: #e8e8e8; }
+    .result-tab.active { color: #f39c12; border-bottom-color: #f39c12; }
+
+    .result-tab-content { display: none; }
+    .result-tab-content.active { display: block; }
+
+    /* Library Layout */
+    .library-layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .library-layout { grid-template-columns: 1fr; }
+    }
+
+    .library-sidebar {
+      position: sticky;
+      top: 20px;
+    }
+
+    .library-sidebar .card { padding: 20px; }
+
+    .library-sidebar .card + .card { margin-top: 16px; }
+
+    .sidebar-title {
+      font-size: 0.95rem;
+      color: #f39c12;
+      margin-bottom: 14px;
+    }
+
+    .nav-btn {
+      display: block;
+      width: 100%;
+      padding: 10px 14px;
+      margin-bottom: 4px;
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      color: #aaa;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 0.95rem;
+      font-family: inherit;
+    }
+
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+    .nav-btn.active { background: rgba(233, 69, 96, 0.15); border-color: rgba(233, 69, 96, 0.4); color: #e94560; }
+
+    .nav-level { margin-bottom: 12px; }
+
+    .nav-level-title {
+      font-size: 0.8rem;
+      color: #888;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .nav-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .nav-tag {
+      padding: 4px 12px;
+      border-radius: 16px;
+      font-size: 0.82rem;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.05);
+      color: #bbb;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+
+    .nav-tag:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+    .nav-tag.active { background: rgba(233, 69, 96, 0.15); border-color: rgba(233, 69, 96, 0.4); color: #e94560; }
+
+    .filter-group { margin-bottom: 14px; }
+    .filter-group label { font-size: 0.82rem; color: #888; margin-bottom: 6px; }
+
+    .filter-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .filter-chip {
+      padding: 3px 10px;
+      border-radius: 14px;
+      font-size: 0.78rem;
+      border: 1px solid;
+      cursor: pointer;
+      transition: all 0.2s;
+      opacity: 0.55;
+      font-family: inherit;
+      background: transparent;
+    }
+
+    .filter-chip:hover { opacity: 0.85; }
+    .filter-chip.selected { opacity: 1; box-shadow: 0 0 0 1px currentColor; }
+
+    .filter-chip.mood { border-color: rgba(155, 89, 182, 0.4); color: #bb7fe2; }
+    .filter-chip.mood.selected { background: rgba(155, 89, 182, 0.15); }
+    .filter-chip.instrument { border-color: rgba(52, 152, 219, 0.4); color: #5dade2; }
+    .filter-chip.instrument.selected { background: rgba(52, 152, 219, 0.15); }
+    .filter-chip.key { border-color: rgba(243, 156, 18, 0.4); color: #f39c12; }
+    .filter-chip.key.selected { background: rgba(243, 156, 18, 0.15); }
+
+    .duration-select {
+      width: 100%;
+      padding: 8px 12px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 8px;
+      color: #e8e8e8;
+      font-size: 0.85rem;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .duration-select:focus { border-color: #e94560; outline: none; }
+
+    .clear-filters-btn {
+      width: 100%;
+      padding: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      color: #888;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+      font-family: inherit;
+      margin-top: 8px;
+    }
+
+    .clear-filters-btn:hover { background: rgba(255, 255, 255, 0.1); color: #e8e8e8; }
+
+    /* Library List */
+    .library-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .library-count {
+      color: #888;
+      font-size: 0.9rem;
+    }
+
+    .library-item {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(10px);
+      transition: border-color 0.2s;
+    }
+
+    .library-item:hover { border-color: rgba(233, 69, 96, 0.3); }
+
+    .library-item-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .library-item-name {
+      font-weight: 600;
+      color: #e8e8e8;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .library-item-duration {
+      color: #888;
+      font-size: 0.85rem;
+      font-family: 'Monaco', 'Menlo', monospace;
+      white-space: nowrap;
+    }
+
+    .library-item-delete {
+      background: none;
+      border: none;
+      color: #555;
+      font-size: 1.2rem;
+      cursor: pointer;
+      padding: 0 4px;
+      transition: color 0.2s;
+      line-height: 1;
+    }
+
+    .library-item-delete:hover { color: #e74c3c; }
+
+    .library-item-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .library-item-tags .tag-chip {
+      font-size: 0.78rem;
+      padding: 3px 10px;
+    }
+
+    .library-item-desc {
+      color: #999;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .library-empty {
+      text-align: center;
+      padding: 60px 20px;
+      color: #888;
+    }
+
+    .library-empty p:first-child {
+      font-size: 1.2rem;
+      margin-bottom: 8px;
+    }
+
+    /* Save Toast */
+    .save-toast {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: rgba(46, 204, 113, 0.9);
+      color: #fff;
+      padding: 10px 24px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      z-index: 1000;
+      transition: transform 0.3s ease;
+      pointer-events: none;
+    }
+
+    .save-toast.show { transform: translateX(-50%) translateY(0); }
 
     /* Waveform */
     .waveform-container {
@@ -696,6 +1122,8 @@
   </style>
   <script src="https://unpkg.com/wavesurfer.js@6.6.4"></script>
   <script src="https://unpkg.com/wavesurfer.js@6.6.4/dist/plugin/wavesurfer.regions.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/essentia.js@0.1.3/dist/essentia-wasm.web.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/essentia.js@0.1.3/dist/essentia.js-core.js"></script>
 </head>
 <body>
   <div class="container">
@@ -703,6 +1131,13 @@
       <h1>🎵 MP3 to Tags</h1>
       <p class="subtitle">使用阿里云 Qwen-Omni 模型智能分析音频，提取标签</p>
     </header>
+
+    <div class="view-tabs">
+      <button class="view-tab active" onclick="switchView('analyze')">🔍 音频分析</button>
+      <button class="view-tab" onclick="switchView('library')">📚 音乐库<span class="tab-badge" id="libraryBadge" style="display:none">0</span></button>
+    </div>
+
+    <div id="analyzeView" class="view-content active">
 
     <div class="settings-wrapper">
       <button class="settings-toggle" id="settingsToggle" onclick="toggleSettings()">⚙️ 配置</button>
@@ -795,36 +1230,75 @@
     <div class="card result-card" id="resultCard">
       <h2 class="card-title">📊 分析结果</h2>
 
-      <div class="result-section">
-        <div class="result-label">
-          <span>🎤 Qwen-Omni 原始描述</span>
-          <button class="copy-btn" onclick="copyContent('descriptionContent')">复制</button>
-        </div>
-        <div class="result-content description" id="descriptionContent"></div>
+      <!-- 结果 Tab 栏 -->
+      <div class="result-tabs">
+        <button class="result-tab active" onclick="switchResultTab('prompt')">🎯 反推提示词</button>
+        <button class="result-tab" onclick="switchResultTab('tags')">🏷️ 分类标签</button>
+        <button class="result-tab" onclick="switchResultTab('other')">📄 其他</button>
       </div>
 
-      <div class="result-section" id="tagsSection" style="display: none;">
-        <div class="result-label">
-          <span>🏷️ 结构化标签 (JSON)</span>
-          <button class="copy-btn" onclick="copyContent('tagsContent')">复制</button>
+      <!-- Tab1: 反推提示词 -->
+      <div class="result-tab-content active" id="resultTabPrompt">
+        <div class="result-section" id="optimizedSection" style="display: none;">
+          <div class="result-label">
+            <span>✨ 描述优化（口语化）</span>
+            <button class="copy-btn" onclick="copyContent('optimizedContent')">复制</button>
+          </div>
+          <div class="result-content optimized" id="optimizedContent"></div>
         </div>
-        <div class="result-content tags" id="tagsContent"></div>
+
+        <div class="result-section" id="promptSection" style="display: none;">
+          <div class="result-label">
+            <span>🎯 反推提示词</span>
+          </div>
+          <div class="prompt-tabs">
+            <button class="prompt-tab active" onclick="switchPromptTab('desc')">描述版本</button>
+            <button class="prompt-tab" onclick="switchPromptTab('geti')">GETI版本</button>
+          </div>
+          <div class="prompt-content" id="promptDescContent"></div>
+          <div class="prompt-content" id="promptGetiContent" style="display: none;"></div>
+          <div class="prompt-actions">
+            <button class="copy-btn" onclick="copyPrompt()">复制当前</button>
+          </div>
+        </div>
       </div>
 
-      <div class="result-section" id="visualTagsSection" style="display: none;">
-        <div class="result-label">
-          <span>🏷️ 可视化标签</span>
-          <button class="copy-btn" onclick="copyVisualTags()">复制</button>
+      <!-- Tab2: 分类标签 -->
+      <div class="result-tab-content" id="resultTabTags">
+        <div class="result-section" id="visualTagsSection" style="display: none;">
+          <div class="result-label">
+            <span>🏷️ 可视化标签</span>
+            <button class="copy-btn" onclick="copyVisualTags()">复制</button>
+          </div>
+          <div class="visual-tags" id="visualTagsContent"></div>
         </div>
-        <div class="visual-tags" id="visualTagsContent"></div>
       </div>
 
-      <div class="result-section" id="readableSection" style="display: none;">
-        <div class="result-label">
-          <span>📋 可读版摘要</span>
-          <button class="copy-btn" onclick="copyContent('readableContent')">复制</button>
+      <!-- Tab3: 其他 -->
+      <div class="result-tab-content" id="resultTabOther">
+        <div class="result-section">
+          <div class="result-label">
+            <span>🎤 Qwen-Omni 原始描述</span>
+            <button class="copy-btn" onclick="copyContent('descriptionContent')">复制</button>
+          </div>
+          <div class="result-content description" id="descriptionContent"></div>
         </div>
-        <div class="result-content readable" id="readableContent"></div>
+
+        <div class="result-section" id="tagsSection">
+          <div class="result-label">
+            <span>🏷️ 结构化标签 (JSON)</span>
+            <button class="copy-btn" onclick="copyContent('tagsContent')">复制</button>
+          </div>
+          <div class="result-content tags" id="tagsContent"></div>
+        </div>
+
+        <div class="result-section" id="readableSection">
+          <div class="result-label">
+            <span>📋 可读版摘要</span>
+            <button class="copy-btn" onclick="copyContent('readableContent')">复制</button>
+          </div>
+          <div class="result-content readable" id="readableContent"></div>
+        </div>
       </div>
 
       <div class="usage-info" id="usageInfo"></div>
@@ -832,6 +1306,77 @@
 
     </div><!-- end right-panel -->
     </div><!-- end main-layout -->
+
+    </div><!-- end analyzeView -->
+
+    <div id="libraryView" class="view-content">
+      <div class="library-layout">
+        <div class="library-sidebar">
+          <div class="card">
+            <div class="sidebar-title">📂 分类浏览</div>
+            <div class="nav-level" id="navLevel1">
+              <button class="nav-btn active" onclick="filterByType('all')">全部</button>
+              <button class="nav-btn" onclick="filterByType('歌曲')">🎤 歌曲</button>
+              <button class="nav-btn" onclick="filterByType('配乐')">🎬 配乐</button>
+            </div>
+            <div class="nav-level" id="navLevel2" style="display:none">
+              <div class="nav-level-title" id="navLevel2Title"></div>
+              <div class="nav-tags" id="navLevel2Tags"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="sidebar-title">🔽 筛选</div>
+            <div class="filter-group">
+              <label>情绪</label>
+              <div class="filter-tags" id="filterMoods"></div>
+            </div>
+            <div class="filter-group">
+              <label>乐器</label>
+              <div class="filter-tags" id="filterInstruments"></div>
+            </div>
+            <div class="filter-group">
+              <label>调号</label>
+              <div class="filter-tags" id="filterKeys"></div>
+            </div>
+            <div class="filter-group">
+              <label>BPM</label>
+              <select class="duration-select" id="bpmFilter" onchange="filterByBpm()">
+                <option value="">不限</option>
+                <option value="0-80">慢速 (&lt;80)</option>
+                <option value="80-110">中慢速 (80-110)</option>
+                <option value="110-130">中速 (110-130)</option>
+                <option value="130-150">中快速 (130-150)</option>
+                <option value="150-">快速 (&gt;150)</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label>时长</label>
+              <select class="duration-select" id="durationFilter" onchange="filterByDuration()">
+                <option value="">不限</option>
+                <option value="0-30">30秒以内</option>
+                <option value="30-60">30秒 - 1分钟</option>
+                <option value="60-180">1 - 3分钟</option>
+                <option value="180-300">3 - 5分钟</option>
+                <option value="300-">5分钟以上</option>
+              </select>
+            </div>
+            <button class="clear-filters-btn" onclick="clearAllFilters()">清除所有筛选</button>
+          </div>
+        </div>
+
+        <div class="library-main">
+          <div class="library-header">
+            <span class="library-count" id="libraryCount">共 0 首</span>
+          </div>
+          <div id="libraryList"></div>
+          <div class="library-empty" id="libraryEmpty" style="display:none">
+            <p>📭 暂无数据</p>
+            <p style="font-size:0.9rem">分析音频后会自动入库</p>
+          </div>
+        </div>
+      </div>
+    </div><!-- end libraryView -->
 
     <footer>
       <p>Powered by <a href="https://help.aliyun.com/zh/model-studio/qwen-omni" target="_blank">阿里云 Qwen-Omni</a> + <a href="https://help.aliyun.com/zh/model-studio/qwen-api-reference/" target="_blank">Qwen-Plus</a></p>
@@ -884,10 +1429,77 @@
     const audioPlayer = document.getElementById('audioPlayer');
     const modelOptions = document.querySelectorAll('.model-option');
     const enableTagExtraction = document.getElementById('enableTagExtraction');
+    const optimizedSection = document.getElementById('optimizedSection');
+    const optimizedContent = document.getElementById('optimizedContent');
 
     let selectedFile = null;
     let wavesurfer = null;
     let regionsPlugin = null;
+
+    // --- Essentia.js (BPM & Key detection) ---
+    let essentiaInstance = null;
+    let essentiaResult = { bpm: null, key: null, scale: null };
+
+    // Initialize Essentia WASM
+    EssentiaWASM().then(wasmModule => {
+      essentiaInstance = new Essentia(wasmModule);
+      console.log('Essentia.js loaded:', essentiaInstance.version);
+    }).catch(e => {
+      console.warn('Essentia.js load failed:', e);
+    });
+
+    async function analyzeWithEssentia(file) {
+      if (!essentiaInstance) return;
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+
+        // Mix to mono
+        let channelData;
+        if (audioBuffer.numberOfChannels >= 2) {
+          const left = audioBuffer.getChannelData(0);
+          const right = audioBuffer.getChannelData(1);
+          channelData = new Float32Array(left.length);
+          for (let i = 0; i < left.length; i++) channelData[i] = (left[i] + right[i]) / 2;
+        } else {
+          channelData = audioBuffer.getChannelData(0);
+        }
+
+        // Convert to Essentia vector
+        const vector = essentiaInstance.arrayToVector(channelData);
+
+        // BPM
+        const bpmResult = essentiaInstance.PercivalBpmEstimator(vector);
+        essentiaResult.bpm = bpmResult.bpm ? Math.round(bpmResult.bpm) : null;
+
+        // Key
+        const keyResult = essentiaInstance.KeyExtractor(vector);
+        essentiaResult.key = keyResult.key || null;
+        essentiaResult.scale = keyResult.scale || null;
+
+        audioCtx.close();
+        console.log('Essentia result:', essentiaResult);
+
+        // Update UI if essentia info area exists
+        updateEssentiaDisplay();
+      } catch (e) {
+        console.warn('Essentia analysis failed:', e);
+      }
+    }
+
+    function updateEssentiaDisplay() {
+      const el = document.getElementById('essentiaInfo');
+      if (!el) return;
+      const parts = [];
+      if (essentiaResult.bpm) parts.push('BPM: ' + essentiaResult.bpm);
+      if (essentiaResult.key) {
+        const scaleStr = essentiaResult.scale === 'minor' ? '小调' : '大调';
+        parts.push('调号: ' + essentiaResult.key + ' ' + scaleStr);
+      }
+      el.textContent = parts.length ? parts.join('  |  ') : '';
+      el.style.display = parts.length ? 'block' : 'none';
+    }
 
     // --- WaveSurfer ---
     function initWaveSurfer(file) {
@@ -1246,11 +1858,26 @@
       // Init waveform
       initWaveSurfer(file);
 
+      // Run Essentia.js analysis (BPM & Key)
+      essentiaResult = { bpm: null, key: null, scale: null };
+      analyzeWithEssentia(file);
+
       checkReady();
     }
 
+    let serverHasKey = false;
+
+    // Check if server has a default API key
+    fetch('/api/check-key').then(r => r.json()).then(d => {
+      serverHasKey = d.hasKey || false;
+      if (serverHasKey) {
+        document.querySelector('.settings-wrapper').style.display = 'none';
+      }
+      checkReady();
+    }).catch(() => {});
+
     function checkReady() {
-      analyzeBtn.disabled = !(selectedFile && apiKeyInput.value.trim());
+      analyzeBtn.disabled = !(selectedFile && (apiKeyInput.value.trim() || serverHasKey));
     }
 
     apiKeyInput.addEventListener('input', checkReady);
@@ -1372,11 +1999,17 @@
           }
         }
 
-        // 反推提示词
-        if (data['反推提示词']) {
-          const pr = data['反推提示词'];
-          if (pr['中文']) categories.push({ name: '反推提示词（中文）', items: [{ tag: pr['中文'] }], cls: 'cat-suno' });
-          if (pr['英文']) categories.push({ name: '反推提示词（English）', items: [{ tag: pr['英文'] }], cls: 'cat-keyword' });
+        // Essentia.js 精确音乐参数（BPM + 调号）
+        const essentiaItems = [];
+        if (essentiaResult.bpm) {
+          essentiaItems.push({ tag: essentiaResult.bpm + ' BPM' });
+        }
+        if (essentiaResult.key) {
+          const scaleStr = essentiaResult.scale === 'minor' ? '小调' : '大调';
+          essentiaItems.push({ tag: essentiaResult.key + ' ' + scaleStr });
+        }
+        if (essentiaItems.length > 0) {
+          categories.push({ name: '音乐参数', items: essentiaItems, cls: 'cat-keyword' });
         }
 
         // Render
@@ -1395,6 +2028,113 @@
         return container.children.length > 0;
       } catch (e) {
         return false;
+      }
+    }
+
+    // Store prompt data
+    let promptData = { desc: { zh: '', en: '' }, geti: { zh: '', en: '' } };
+    let currentPromptTab = 'desc';
+
+    // Render prompt sections
+    function renderPrompts(data) {
+      promptData = { desc: { zh: '', en: '' }, geti: { zh: '', en: '' } };
+
+      // v1 描述版本
+      if (data['反推提示词']) {
+        const pr = data['反推提示词'];
+        const zh = pr['中文'] || '';
+        const en = pr['英文'] || '';
+        promptData.desc.zh = zh;
+        promptData.desc.en = en;
+        document.getElementById('promptDescContent').innerHTML =
+          `<div style="margin-bottom: 12px;"><strong style="color: #f39c12;">中文：</strong>${renderMarkdownInline(zh)}</div>` +
+          `<div><strong style="color: #3498db;">English：</strong>${renderMarkdownInline(en)}</div>`;
+      }
+
+      // v2 GETI版本
+      if (data['反推提示词v2']) {
+        const pr2 = data['反推提示词v2'];
+        const zh = pr2['中文'] || '';
+        const en = pr2['英文'] || '';
+        promptData.geti.zh = zh;
+        promptData.geti.en = en;
+        document.getElementById('promptGetiContent').innerHTML =
+          `<div style="margin-bottom: 12px;"><strong style="color: #f39c12;">中文：</strong>${renderMarkdownInline(zh)}</div>` +
+          `<div><strong style="color: #3498db;">English：</strong>${renderMarkdownInline(en)}</div>`;
+      }
+
+      // Show prompt section if we have data
+      const promptSection = document.getElementById('promptSection');
+      if (promptData.desc.zh || promptData.desc.en || promptData.geti.zh || promptData.geti.en) {
+        promptSection.style.display = 'block';
+      } else {
+        promptSection.style.display = 'none';
+      }
+    }
+
+    function renderMarkdownInline(text) {
+      if (!text) return '<span style="color: #888;">暂无</span>';
+      return text
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\n/g, '<br>');
+    }
+
+    function switchResultTab(tab) {
+      document.querySelectorAll('.result-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.result-tab-content').forEach(c => c.classList.remove('active'));
+
+      const tabMap = { prompt: 0, tags: 1, other: 2 };
+      const idMap = { prompt: 'resultTabPrompt', tags: 'resultTabTags', other: 'resultTabOther' };
+
+      document.querySelectorAll('.result-tab')[tabMap[tab]].classList.add('active');
+      document.getElementById(idMap[tab]).classList.add('active');
+    }
+
+    function switchPromptTab(tab) {
+      currentPromptTab = tab;
+      document.querySelectorAll('.prompt-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.prompt-content').forEach(c => {
+        c.style.display = 'none';
+        c.classList.remove('active-tab');
+      });
+
+      if (tab === 'desc') {
+        document.querySelector('.prompt-tab:first-child').classList.add('active');
+        const descContent = document.getElementById('promptDescContent');
+        descContent.style.display = 'block';
+        descContent.classList.add('active-tab');
+      } else {
+        document.querySelector('.prompt-tab:last-child').classList.add('active');
+        const getiContent = document.getElementById('promptGetiContent');
+        getiContent.style.display = 'block';
+        getiContent.classList.add('active-tab');
+      }
+    }
+
+    function copyPrompt() {
+      const data = currentPromptTab === 'desc' ? promptData.desc : promptData.geti;
+      const text = `${data.zh}\n\n${data.en}`.trim();
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = event.target;
+        btn.textContent = '已复制!';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = '复制当前'; btn.classList.remove('copied'); }, 2000);
+      });
+    }
+
+    function toggleCollapsible(id) {
+      const content = document.getElementById(id);
+      const header = content.previousElementSibling;
+      const icon = header.querySelector('.collapsible-icon');
+
+      if (content.style.display === 'none') {
+        content.style.display = 'block';
+        header.classList.add('open');
+        icon.textContent = '▼';
+      } else {
+        content.style.display = 'none';
+        header.classList.remove('open');
+        icon.textContent = '▶';
       }
     }
 
@@ -1468,6 +2208,14 @@
         desc = desc.replace(/\n+[🎉🎵🎶🧧✨💫🌟🎊🎈😊]+\s*[^\n]{0,50}$/, '');
         descriptionContent.innerHTML = renderMarkdown(desc.trim());
 
+        // Display optimized description if available
+        if (data.optimizedDescription) {
+          optimizedSection.style.display = 'block';
+          optimizedContent.innerHTML = renderMarkdown(data.optimizedDescription.trim());
+        } else {
+          optimizedSection.style.display = 'none';
+        }
+
         // Display structured tags if available
         const visualTagsSection = document.getElementById('visualTagsSection');
         if (data.structuredTags) {
@@ -1479,9 +2227,18 @@
           } else {
             visualTagsSection.style.display = 'none';
           }
+          // Parse and render prompts
+          try {
+            const tagsData = JSON.parse(data.structuredTags);
+            renderPrompts(tagsData);
+          } catch (e) {
+            // Invalid JSON, hide prompt section
+            document.getElementById('promptSection').style.display = 'none';
+          }
         } else {
           tagsSection.style.display = 'none';
           visualTagsSection.style.display = 'none';
+          document.getElementById('promptSection').style.display = 'none';
         }
 
         // Display readable version if available
@@ -1502,6 +2259,22 @@
         }
 
         resultCard.classList.add('show');
+
+        // Auto-save to library
+        if (data.structuredTags) {
+          const duration = wavesurfer ? wavesurfer.getDuration() : 0;
+          saveToLibrary({
+            filename: selectedFile.name,
+            duration: duration,
+            bpm: essentiaResult.bpm || null,
+            key: essentiaResult.key || null,
+            scale: essentiaResult.scale || null,
+            audioDescription: data.audioDescription,
+            optimizedDescription: data.optimizedDescription || '',
+            structuredTags: data.structuredTags,
+            readableVersion: data.readableVersion || ''
+          });
+        }
       } catch (error) {
         errorBox.textContent = `❌ 错误：${error.message}`;
         errorBox.classList.add('show');
@@ -1510,6 +2283,426 @@
         analyzeBtn.disabled = false;
       }
     });
+
+    // ==================== Music Library ====================
+
+    let libraryState = {
+      allItems: [],
+      filteredItems: [],
+      selectedType: 'all',
+      selectedSubTag: null,
+      selectedMoods: [],
+      selectedInstruments: [],
+      selectedKeys: [],
+      bpmRange: null,
+      durationRange: null
+    };
+
+    function switchView(view) {
+      document.querySelectorAll('.view-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.view-content').forEach(v => v.classList.remove('active'));
+      if (view === 'library') {
+        document.querySelectorAll('.view-tab')[1].classList.add('active');
+        document.getElementById('libraryView').classList.add('active');
+        loadLibrary();
+      } else {
+        document.querySelectorAll('.view-tab')[0].classList.add('active');
+        document.getElementById('analyzeView').classList.add('active');
+      }
+    }
+
+    async function loadLibrary() {
+      try {
+        const res = await fetch('/api/library');
+        const data = await res.json();
+        if (data.success) {
+          libraryState.allItems = data.items;
+          updateBadge(data.total);
+          applyFilters();
+          updateFilterOptions();
+        }
+      } catch (e) {
+        console.error('Failed to load library:', e);
+      }
+    }
+
+    function updateBadge(count) {
+      const badge = document.getElementById('libraryBadge');
+      if (count > 0) {
+        badge.textContent = count;
+        badge.style.display = 'inline-block';
+      } else {
+        badge.style.display = 'none';
+      }
+    }
+
+    function filterByType(type) {
+      libraryState.selectedType = type;
+      libraryState.selectedSubTag = null;
+
+      // Update Level 1 active state
+      document.querySelectorAll('#navLevel1 .nav-btn').forEach(btn => {
+        const btnType = btn.textContent.includes('歌曲') ? '歌曲' : btn.textContent.includes('配乐') ? '配乐' : 'all';
+        btn.classList.toggle('active', btnType === type);
+      });
+
+      // Update Level 2
+      const level2 = document.getElementById('navLevel2');
+      if (type === 'all') {
+        level2.style.display = 'none';
+      } else {
+        level2.style.display = 'block';
+        renderNavLevel2(type);
+      }
+
+      applyFilters();
+      updateFilterOptions();
+    }
+
+    function renderNavLevel2(type) {
+      const titleEl = document.getElementById('navLevel2Title');
+      const tagsEl = document.getElementById('navLevel2Tags');
+
+      if (type === '歌曲') {
+        titleEl.textContent = '音乐风格';
+      } else {
+        titleEl.textContent = '使用场景';
+      }
+
+      // Collect unique secondary tags for this type
+      const tags = new Set();
+      libraryState.allItems
+        .filter(i => i.primaryType === type)
+        .forEach(i => i.secondaryTags?.forEach(t => tags.add(t.tag)));
+
+      tagsEl.innerHTML = '';
+      tags.forEach(tag => {
+        const btn = document.createElement('button');
+        btn.className = 'nav-tag';
+        btn.textContent = tag;
+        btn.onclick = () => filterBySubTag(tag);
+        tagsEl.appendChild(btn);
+      });
+    }
+
+    function filterBySubTag(tag) {
+      libraryState.selectedSubTag = libraryState.selectedSubTag === tag ? null : tag;
+
+      document.querySelectorAll('#navLevel2Tags .nav-tag').forEach(btn => {
+        btn.classList.toggle('active', btn.textContent === libraryState.selectedSubTag);
+      });
+
+      applyFilters();
+      updateFilterOptions();
+    }
+
+    function toggleMoodFilter(mood) {
+      const idx = libraryState.selectedMoods.indexOf(mood);
+      if (idx >= 0) libraryState.selectedMoods.splice(idx, 1);
+      else libraryState.selectedMoods.push(mood);
+
+      document.querySelectorAll('#filterMoods .filter-chip').forEach(btn => {
+        btn.classList.toggle('selected', libraryState.selectedMoods.includes(btn.textContent));
+      });
+
+      applyFilters();
+    }
+
+    function toggleInstrumentFilter(inst) {
+      const idx = libraryState.selectedInstruments.indexOf(inst);
+      if (idx >= 0) libraryState.selectedInstruments.splice(idx, 1);
+      else libraryState.selectedInstruments.push(inst);
+
+      document.querySelectorAll('#filterInstruments .filter-chip').forEach(btn => {
+        btn.classList.toggle('selected', libraryState.selectedInstruments.includes(btn.textContent));
+      });
+
+      applyFilters();
+    }
+
+    function toggleKeyFilter(keyStr) {
+      const idx = libraryState.selectedKeys.indexOf(keyStr);
+      if (idx >= 0) libraryState.selectedKeys.splice(idx, 1);
+      else libraryState.selectedKeys.push(keyStr);
+
+      document.querySelectorAll('#filterKeys .filter-chip').forEach(btn => {
+        btn.classList.toggle('selected', libraryState.selectedKeys.includes(btn.textContent));
+      });
+
+      applyFilters();
+    }
+
+    function filterByBpm() {
+      const val = document.getElementById('bpmFilter').value;
+      if (!val) {
+        libraryState.bpmRange = null;
+      } else {
+        const parts = val.split('-');
+        libraryState.bpmRange = {
+          min: parts[0] ? Number(parts[0]) : null,
+          max: parts[1] ? Number(parts[1]) : null
+        };
+      }
+      applyFilters();
+    }
+
+    function filterByDuration() {
+      const val = document.getElementById('durationFilter').value;
+      if (!val) {
+        libraryState.durationRange = null;
+      } else {
+        const parts = val.split('-');
+        libraryState.durationRange = {
+          min: parts[0] ? Number(parts[0]) : null,
+          max: parts[1] ? Number(parts[1]) : null
+        };
+      }
+      applyFilters();
+    }
+
+    function clearAllFilters() {
+      libraryState.selectedType = 'all';
+      libraryState.selectedSubTag = null;
+      libraryState.selectedMoods = [];
+      libraryState.selectedInstruments = [];
+      libraryState.selectedKeys = [];
+      libraryState.bpmRange = null;
+      libraryState.durationRange = null;
+
+      document.querySelectorAll('#navLevel1 .nav-btn').forEach((btn, i) => btn.classList.toggle('active', i === 0));
+      document.getElementById('navLevel2').style.display = 'none';
+      document.getElementById('durationFilter').value = '';
+      document.getElementById('bpmFilter').value = '';
+      document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('selected'));
+
+      applyFilters();
+      updateFilterOptions();
+    }
+
+    function applyFilters() {
+      let items = libraryState.allItems;
+
+      if (libraryState.selectedType !== 'all') {
+        items = items.filter(i => i.primaryType === libraryState.selectedType);
+      }
+      if (libraryState.selectedSubTag) {
+        items = items.filter(i => i.secondaryTags?.some(t => t.tag === libraryState.selectedSubTag));
+      }
+      if (libraryState.selectedMoods.length > 0) {
+        items = items.filter(i =>
+          libraryState.selectedMoods.every(m => i.moodTags?.some(t => t.tag === m))
+        );
+      }
+      if (libraryState.selectedInstruments.length > 0) {
+        items = items.filter(i =>
+          libraryState.selectedInstruments.every(inst => i.instrumentTags?.some(t => t.tag === inst))
+        );
+      }
+      if (libraryState.selectedKeys.length > 0) {
+        items = items.filter(i => {
+          if (!i.key) return false;
+          const itemKeyStr = i.key + ' ' + (i.scale === 'minor' ? '小调' : '大调');
+          return libraryState.selectedKeys.includes(itemKeyStr);
+        });
+      }
+      if (libraryState.bpmRange) {
+        const { min, max } = libraryState.bpmRange;
+        items = items.filter(i => {
+          if (!i.bpm) return false;
+          if (min !== null && i.bpm < min) return false;
+          if (max !== null && i.bpm > max) return false;
+          return true;
+        });
+      }
+      if (libraryState.durationRange) {
+        const { min, max } = libraryState.durationRange;
+        items = items.filter(i => {
+          if (min !== null && i.duration < min) return false;
+          if (max !== null && i.duration > max) return false;
+          return true;
+        });
+      }
+
+      libraryState.filteredItems = items;
+      renderLibraryList(items);
+    }
+
+    function updateFilterOptions() {
+      // Get items in current type scope (before mood/instrument filters)
+      let scopeItems = libraryState.allItems;
+      if (libraryState.selectedType !== 'all') {
+        scopeItems = scopeItems.filter(i => i.primaryType === libraryState.selectedType);
+      }
+      if (libraryState.selectedSubTag) {
+        scopeItems = scopeItems.filter(i => i.secondaryTags?.some(t => t.tag === libraryState.selectedSubTag));
+      }
+
+      // Moods
+      const moods = new Set();
+      scopeItems.forEach(i => i.moodTags?.forEach(t => moods.add(t.tag)));
+      const moodContainer = document.getElementById('filterMoods');
+      moodContainer.innerHTML = '';
+      moods.forEach(m => {
+        const btn = document.createElement('button');
+        btn.className = 'filter-chip mood' + (libraryState.selectedMoods.includes(m) ? ' selected' : '');
+        btn.textContent = m;
+        btn.onclick = () => toggleMoodFilter(m);
+        moodContainer.appendChild(btn);
+      });
+
+      // Instruments
+      const instruments = new Set();
+      scopeItems.forEach(i => i.instrumentTags?.forEach(t => instruments.add(t.tag)));
+      const instContainer = document.getElementById('filterInstruments');
+      instContainer.innerHTML = '';
+      instruments.forEach(inst => {
+        const btn = document.createElement('button');
+        btn.className = 'filter-chip instrument' + (libraryState.selectedInstruments.includes(inst) ? ' selected' : '');
+        btn.textContent = inst;
+        btn.onclick = () => toggleInstrumentFilter(inst);
+        instContainer.appendChild(btn);
+      });
+
+      // Keys
+      const keys = new Set();
+      scopeItems.forEach(i => {
+        if (i.key) {
+          keys.add(i.key + ' ' + (i.scale === 'minor' ? '小调' : '大调'));
+        }
+      });
+      const keyContainer = document.getElementById('filterKeys');
+      keyContainer.innerHTML = '';
+      keys.forEach(k => {
+        const btn = document.createElement('button');
+        btn.className = 'filter-chip key' + (libraryState.selectedKeys.includes(k) ? ' selected' : '');
+        btn.textContent = k;
+        btn.onclick = () => toggleKeyFilter(k);
+        keyContainer.appendChild(btn);
+      });
+    }
+
+    function formatDuration(seconds) {
+      if (!seconds || seconds <= 0) return '--:--';
+      const m = Math.floor(seconds / 60);
+      const s = Math.floor(seconds % 60);
+      return m + ':' + s.toString().padStart(2, '0');
+    }
+
+    function renderLibraryList(items) {
+      const listEl = document.getElementById('libraryList');
+      const emptyEl = document.getElementById('libraryEmpty');
+      const countEl = document.getElementById('libraryCount');
+
+      countEl.textContent = '共 ' + items.length + ' 首';
+
+      if (items.length === 0) {
+        listEl.innerHTML = '';
+        emptyEl.style.display = 'block';
+        return;
+      }
+
+      emptyEl.style.display = 'none';
+      listEl.innerHTML = items.map(item => {
+        // Build tag chips
+        const chips = [];
+        if (item.primaryType && item.primaryType !== 'unknown') {
+          chips.push('<span class="tag-chip cat-info">' + item.primaryType + '</span>');
+        }
+        item.secondaryTags?.forEach(t => {
+          const cls = item.primaryType === '歌曲' ? 'cat-style' : 'cat-domain';
+          chips.push('<span class="tag-chip ' + cls + '">' + t.tag + '</span>');
+        });
+        item.moodTags?.slice(0, 3).forEach(t => {
+          chips.push('<span class="tag-chip cat-mood">' + t.tag + '</span>');
+        });
+        item.instrumentTags?.slice(0, 3).forEach(t => {
+          chips.push('<span class="tag-chip cat-instrument">' + t.tag + '</span>');
+        });
+        // BPM & Key from Essentia
+        if (item.bpm) {
+          chips.push('<span class="tag-chip cat-keyword">' + item.bpm + ' BPM</span>');
+        }
+        if (item.key) {
+          const scaleStr = item.scale === 'minor' ? '小调' : '大调';
+          chips.push('<span class="tag-chip cat-keyword">' + item.key + ' ' + scaleStr + '</span>');
+        }
+
+        const desc = item.optimizedDescription || item.audioDescription || '';
+        const descPreview = desc.substring(0, 120).replace(/[#*_\n]/g, '') + (desc.length > 120 ? '...' : '');
+
+        return '<div class="library-item" data-id="' + item.id + '">' +
+          '<div class="library-item-header">' +
+            '<span class="library-item-name">' + escapeHtml(item.filename) + '</span>' +
+            '<span class="library-item-duration">' + formatDuration(item.duration) + '</span>' +
+            '<button class="library-item-delete" onclick="deleteLibraryItem(\'' + item.id + '\')" title="删除">×</button>' +
+          '</div>' +
+          '<div class="library-item-tags">' + chips.join('') + '</div>' +
+          (descPreview ? '<div class="library-item-desc">' + escapeHtml(descPreview) + '</div>' : '') +
+        '</div>';
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    async function deleteLibraryItem(id) {
+      if (!confirm('确定删除这条记录？')) return;
+      try {
+        const res = await fetch('/api/library/' + id, { method: 'DELETE' });
+        const data = await res.json();
+        if (data.success) {
+          libraryState.allItems = libraryState.allItems.filter(i => i.id !== id);
+          updateBadge(libraryState.allItems.length);
+          applyFilters();
+          updateFilterOptions();
+        }
+      } catch (e) {
+        console.error('Delete failed:', e);
+      }
+    }
+
+    async function saveToLibrary(entry) {
+      try {
+        const res = await fetch('/api/library', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(entry)
+        });
+        const data = await res.json();
+        if (data.success) {
+          showSaveToast('已自动入库 ✓');
+          // Update badge count
+          try {
+            const libRes = await fetch('/api/library');
+            const libData = await libRes.json();
+            if (libData.success) updateBadge(libData.total);
+          } catch (e) {}
+        }
+      } catch (e) {
+        console.error('Auto-save failed:', e);
+      }
+    }
+
+    function showSaveToast(msg) {
+      let toast = document.getElementById('saveToast');
+      if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'saveToast';
+        toast.className = 'save-toast';
+        document.body.appendChild(toast);
+      }
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    // Load badge count on page load
+    fetch('/api/library').then(r => r.json()).then(d => {
+      if (d.success) updateBadge(d.total);
+    }).catch(() => {});
   </script>
 </body>
 </html>
