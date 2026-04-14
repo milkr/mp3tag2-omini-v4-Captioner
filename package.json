@@ -4,8 +4,11 @@
   "description": "Audio to Tags using Aliyun Qwen-Audio API",
   "main": "server.js",
   "scripts": {
+    "check": "node --check server.js",
     "start": "node server.js",
-    "dev": "node server.js"
+    "dev": "node server.js",
+    "reset-local-state": "bash scripts/reset_local_state.sh",
+    "tunnel": "bash scripts/run_cloudflare_tunnel.sh"
   },
   "dependencies": {
     "express": "^4.18.2",

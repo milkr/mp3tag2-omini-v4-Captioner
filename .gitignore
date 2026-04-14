@@ -1,6 +1,16 @@
 node_modules/
 uploads/
 data/
+logs/
+backups/
 *.log
 .DS_Store
 .env
+audio-research/
+optimization-review-*.html
+geti-vs-suno-style-v2-analysis-*.html
+colloquial-intro.md
+reverse-prompt-v2.md
+public/asr-debug.html
+public/fun-asr-debug.html
+public/qwen-plus-family-compare.html
