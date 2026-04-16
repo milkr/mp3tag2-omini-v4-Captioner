@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>mp3totags_v3</title>
+  <title>mp3_tag_标签版</title>
   <style>
     :root {
       --bg: #f7f3ea;
@@ -3142,7 +3142,7 @@
 <body>
   <div class="container">
     <header>
-      <h1>mp32tag_Captioner</h1>
+      <h1>mp3_tag_标签版</h1>
       <p class="subtitle">使用阿里云 Qwen-Omni 模型智能分析音频，提取标签</p>
     </header>
 
@@ -3419,6 +3419,23 @@
         <div class="result-content description" id="descriptionContent"></div>
 
         <div class="result-label" style="margin-top: 16px;">
+          <span id="foundationSummaryLabel">🧭 Captioner 中文摘要</span>
+          <button class="copy-btn" onclick="copyContent('foundationSummaryContent')">复制</button>
+        </div>
+        <div class="description-explainer">
+          <div class="description-explainer-title">这个摘要是怎么出来的</div>
+          <div class="description-explainer-text">这一步不会重新听音频，而是把上面的 Captioner 原始文字做一次归纳和必要翻译，整理成更短、更容易人工核对的中文摘要。它主要帮助你快速判断理解方向对不对。</div>
+          <div class="description-explainer-flow">
+            <span class="description-explainer-chip">Captioner 原始文字</span>
+            <span class="description-explainer-arrow">→</span>
+            <span class="description-explainer-chip">归纳 + 必要翻译</span>
+            <span class="description-explainer-arrow">→</span>
+            <span class="description-explainer-chip">中文摘要</span>
+          </div>
+        </div>
+        <div class="result-content description" id="foundationSummaryContent"></div>
+
+        <div class="result-label" style="margin-top: 16px;">
           <span id="foundationAsrLabel">📝 ASR 歌词 / 转写</span>
           <button class="copy-btn" onclick="copyContent('foundationAsrContent')">复制</button>
         </div>
@@ -3443,7 +3460,7 @@
 
         <div class="pipeline-card">
           <div class="pipeline-title" id="pipelineTitle">标签C是怎么出来的</div>
-          <div class="pipeline-desc" id="pipelineDesc">这一步不会重新听音频，而是把原始文字A交给文本模型，由 prompt 把文字A整理成标签C的结构化结果。</div>
+          <div class="pipeline-desc" id="pipelineDesc">这一步不会重新听音频，而是把原始文字A、中文摘要和 ASR 一起交给文本模型；摘要负责压缩主线，原文负责保留细节，ASR 负责补人声和歌词证据。</div>
           <div class="pipeline-flow">
             <div class="pipeline-step">
               <div class="pipeline-step-kicker">Step 1</div>
@@ -3454,7 +3471,7 @@
             <div class="pipeline-step">
               <div class="pipeline-step-kicker">Step 2</div>
               <div class="pipeline-step-title" id="pipelineStep2Title">标签C Prompt</div>
-              <div class="pipeline-step-text" id="pipelineStep2Text">Qwen-Plus 读取文字A，按一级分类、使用场景/风格、情绪、乐器等规则抽取标签。</div>
+              <div class="pipeline-step-text" id="pipelineStep2Text">Qwen-Plus 同时读取原始文字A、中文摘要和 ASR，按一级分类、使用场景/风格、情绪、乐器等规则抽取标签。</div>
             </div>
             <div class="pipeline-arrow">→</div>
             <div class="pipeline-step">
@@ -3751,6 +3768,7 @@
     const emptyStateCard = document.getElementById('emptyStateCard');
     const rawDescSection = document.getElementById('rawDescSection');
     const descriptionContent = document.getElementById('descriptionContent');
+    const foundationSummaryContent = document.getElementById('foundationSummaryContent');
     const foundationAsrContent = document.getElementById('foundationAsrContent');
     const lyricSection = document.getElementById('lyricSection');
     const lyricDraftContent = document.getElementById('lyricDraftContent');
@@ -3772,6 +3790,7 @@
     const audioPlayer = document.getElementById('audioPlayer');
     const enableTagExtraction = document.getElementById('enableTagExtraction');
     const rawDescLabel = document.getElementById('rawDescLabel');
+    const foundationSummaryLabel = document.getElementById('foundationSummaryLabel');
     const foundationAsrLabel = document.getElementById('foundationAsrLabel');
     const resultCardTitle = document.getElementById('resultCardTitle');
     const resultCardSubtitle = document.getElementById('resultCardSubtitle');
@@ -3796,6 +3815,7 @@
     let currentDescriptionMode = 'normal';
     let currentFocusTab = 'raw';
     let currentNormalDescription = '';
+    let currentOptimizedDescription = '';
     let currentLyricDraft = '';
     let currentLyricStructureJson = null;
     let currentAsrTranscript = '';
@@ -3929,6 +3949,22 @@
       foundationAsrContent.innerHTML = `${providerNote}<pre class="lyric-evidence-pre" style="margin:0;">${escapeHtml(transcript)}</pre>`;
     }
 
+    function renderFoundationSummaryOutput(text) {
+      const summary = (text || '').trim();
+      if (!summary) {
+        foundationSummaryContent.innerHTML = renderInfoEmptyState(
+          selectedFile
+            ? (currentActionInFlight === 'understand'
+              ? '正在整理中文摘要...'
+              : '点击“理解音频并生成标签”后，这里会显示由 Captioner 原始文字归纳出的中文摘要。')
+            : '上传音频后，这里会显示中文摘要。'
+        );
+        return;
+      }
+
+      foundationSummaryContent.innerHTML = renderMarkdown(summary);
+    }
+
     function renderGetiPromptPanel(prompt, options = {}) {
       const normalized = normalizeGetiPrompt(prompt);
       const emptyText = options.emptyText || '当前没有可展示的 风格提示 结构版（GETI） 结果';
@@ -4031,6 +4067,7 @@
       focusTabLyric.dataset.baseLabel = '3. 歌词结构';
       focusTabFourth.dataset.baseLabel = '4. 风格提示词';
       rawDescLabel.textContent = '🎤 Captioner 从音频得到的原始文字';
+      foundationSummaryLabel.textContent = '🧭 Captioner 中文摘要';
       foundationAsrLabel.textContent = '📝 ASR 歌词 / 转写';
       lyricPrimaryLabel.textContent = '🧱 基于 Captioner + ASR 整理出的歌词结构';
       lyricComparisonLabel.textContent = '🧾 歌词结构 · 左右对照解释';
@@ -4239,6 +4276,7 @@
             : '上传音频后，这里会显示原始文字。'
         );
       }
+      renderFoundationSummaryOutput(currentOptimizedDescription);
       renderFoundationAsrOutput(currentAsrTranscript, currentAsrProvider, { completed: currentAsrCompleted });
 
       if (tagEmptyState) {
@@ -4298,6 +4336,7 @@
       currentGeneratedActions = { understand: false, raw: false, tag: false, lyric: false, geti: false, getiV2: false };
       currentActionInFlight = '';
       currentNormalDescription = '';
+      currentOptimizedDescription = '';
       currentLyricDraft = '';
       currentLyricStructureJson = null;
       currentAsrTranscript = '';
@@ -4336,6 +4375,7 @@
       readableContent.innerHTML = '';
       document.getElementById('visualTagsContent').innerHTML = '';
       descriptionContent.innerHTML = '';
+      foundationSummaryContent.innerHTML = '';
       foundationAsrContent.innerHTML = '';
       lyricDraftContent.textContent = '';
       lyricEvidenceContent.innerHTML = '';
@@ -4761,6 +4801,8 @@
 
       currentNormalDescription = sanitizeAnalyzeDescription(data.audioDescription || 'No response');
       renderDescriptionOutput(currentNormalDescription, 'normal');
+      currentOptimizedDescription = sanitizeAnalyzeDescription(data.optimizedDescription || '');
+      renderFoundationSummaryOutput(currentOptimizedDescription);
 
       currentLyricDraft = '';
       currentLyricStructureJson = null;
@@ -4863,6 +4905,8 @@
 
       currentNormalDescription = sanitizeAnalyzeDescription(data.audioDescription || 'No response');
       renderDescriptionOutput(currentNormalDescription, 'normal');
+      currentOptimizedDescription = sanitizeAnalyzeDescription(data.optimizedDescription || '');
+      renderFoundationSummaryOutput(currentOptimizedDescription);
 
       currentLyricDraft = (data.lyricStructuredDraft || '').trim();
       currentLyricStructureJson = data.lyricStructureJson || null;
@@ -5518,9 +5562,9 @@
       resultCardSubtitle.textContent = '先理解音频并生成标签，拿到原始文字、ASR 歌词和标签C；再按需继续生成歌词结构和风格提示词。';
       resultStatusPill.textContent = 'Captioner 单模型';
       pipelineTitle.textContent = '标签C是怎么出来的';
-      pipelineDesc.textContent = '这一步不会重新听音频，而是把原始文字A交给文本模型，由 prompt 把文字A整理成标签C的结构化结果。';
+      pipelineDesc.textContent = '这一步不会重新听音频，而是把原始文字A、中文摘要和 ASR 一起交给文本模型；摘要负责压缩主线，原文负责保留细节，ASR 负责补人声和歌词证据。';
       pipelineStep2Title.textContent = '标签C Prompt';
-      pipelineStep2Text.textContent = 'Qwen-Plus 读取文字A，按一级分类、使用场景/风格、情绪、乐器等规则抽取标签。';
+      pipelineStep2Text.textContent = 'Qwen-Plus 同时读取原始文字A、中文摘要和 ASR，按一级分类、使用场景/风格、情绪、乐器等规则抽取标签。';
     }
 
     if (descriptionModeSelect) {
@@ -7503,6 +7547,10 @@
         panels.push(`<div class="detail-section">
           <div class="detail-section-title">原始文字 <button class="detail-copy-btn" onclick="detailCopy(this, 'audioDescription')">复制</button></div>
           <div class="${getDescriptionPanelClass('normal')}" data-key="audioDescription">${renderStoredDescription(item.audioDescription, 'normal')}</div>
+          ${item.optimizedDescription ? `
+            <div class="detail-section-title" style="margin-top:16px;">中文摘要 <button class="detail-copy-btn" onclick="detailCopy(this, 'optimizedDescription')">复制</button></div>
+            <div class="${getDescriptionPanelClass('normal')}" data-key="optimizedDescription">${renderStoredDescription(item.optimizedDescription, 'normal')}</div>
+          ` : ''}
         </div>`);
       }
 

@@ -19,7 +19,7 @@ const app = express();
 const PORT = Number(process.env.PORT) || 42617;
 const TAG_C_CONF_THRESHOLD = 0.90;
 const TAG_C_SCENE_RELATION_THRESHOLD = 0.80;
-const TAG_C_PIPELINE_VERSION = '2026-04-14-primary-type-v3';
+const TAG_C_PIPELINE_VERSION = '2026-04-16-primary-type-v6-summary-context';
 const PRIMARY_TYPE_DECISION_MODEL = 'qwen-plus';
 const PRIMARY_TYPE_REASON_MAX_CHARS = 240;
 const GETI_V2_STYLE_MAX_CHARS = 1000;
@@ -353,6 +353,12 @@ function hasLikelyLyrics(asrTranscript = '') {
   return normalized.length >= 10;
 }
 
+function shouldPromoteSongFromAsr(asrTranscript = '', primaryTypeDecision = null) {
+  if (!hasLikelyLyrics(asrTranscript)) return false;
+  const normalizedDecision = normalizePrimaryTypeDecision(primaryTypeDecision);
+  return normalizedDecision?.primaryType !== '歌曲';
+}
+
 const PRIMARY_TYPE_SCENE_RULES = Object.freeze([
   { tag: '影视/纪录片', pattern: /影视|电影|电视剧|剧集|纪录片|预告片|trailer|film|movie|documentary|series/i },
   { tag: '游戏场景', pattern: /游戏|主界面|菜单|战斗|探索|boss|battle|exploration|menu|title screen|game/i },
@@ -383,23 +389,23 @@ function inferPrimaryTypeHeuristically(audioDescription = '', asrTranscript = ''
   const lyricSignal = hasLikelyLyrics(asrTranscript);
   const instrumentalSignal = /纯器乐|无歌词|instrumental|no vocals|no lyrics/i.test(mergedText);
 
+  if (lyricSignal) {
+    return {
+      primaryType: '歌曲',
+      confidence: 0.96,
+      reason: 'ASR 已识别出稳定歌词文本，一级分类优先按歌曲处理。',
+      evidence: normalizeStringArray(['ASR稳定歌词', ...songHits]).slice(0, 8),
+      source: 'heuristic',
+      version: TAG_C_PIPELINE_VERSION
+    };
+  }
+
   if (!lyricSignal && sceneHits.length >= 2 && sceneHits.length >= songHits.length + 1) {
     return {
       primaryType: '配乐',
       confidence: 0.92,
       reason: `本地规则识别到较强的功能/场景导向信号（${sceneHits.join('、')}），且没有稳定歌词信号，优先按配乐处理。`,
       evidence: sceneHits,
-      source: 'heuristic',
-      version: TAG_C_PIPELINE_VERSION
-    };
-  }
-
-  if (lyricSignal && songHits.length >= 2 && songHits.length >= sceneHits.length + 1) {
-    return {
-      primaryType: '歌曲',
-      confidence: 0.90,
-      reason: `本地规则识别到较强的歌曲导向信号（${songHits.join('、')}），且 ASR 存在可用歌词内容，优先按歌曲处理。`,
-      evidence: songHits,
       source: 'heuristic',
       version: TAG_C_PIPELINE_VERSION
     };
@@ -2042,6 +2048,7 @@ async function extractTags(apiKey, audioDescription) { ... }
 
 const COMBINED_PROMPT_OUTPUT_RULES = `请把结果整理成一个 JSON 对象，并且只输出这个 JSON：
 {
+  "colloquial_intro": "给用户看的中文摘要",
   "geti_prompt": {
     "en": "英文 GETI 提示词",
     "zh": "中文 GETI 提示词"
@@ -2050,6 +2057,8 @@ const COMBINED_PROMPT_OUTPUT_RULES = `请把结果整理成一个 JSON 对象，
 
 硬性要求：
 - 只输出 JSON，不要 markdown 代码块，不要补充解释
+- colloquial_intro 必须是中文，用 2-4 句把这段音频的风格、情绪、核心乐器/人声和整体走向讲清楚
+- colloquial_intro 只做摘要和必要翻译，不要写成散文，不要编造歌词、故事或具体品牌/歌手信息
 - geti_prompt.en 和 geti_prompt.zh 都必须是单行字符串
 - GETI 英文必须按逗号分隔，并尽量遵循 G + E + T + I + Tempo 顺序
 - GETI 中文需要和英文语义对齐，保持单行
@@ -2091,7 +2100,9 @@ const GETI_V2_OUTPUT_RULES = `请把结果整理成一个 JSON 对象，并且�
 
 const COMBINED_PROMPT_FLASH = `你将收到一段由 Omni 音频模型生成的音频描述。这个输入通常偏中文或中英混合，信息相对结构化。
 
-请只完成一件事：生成 Suno / GETI 风格的中英双语提示词。
+请完成两件事：
+1. 生成一段给用户阅读的中文摘要
+2. 生成 Suno / GETI 风格的中英双语提示词。
 
 【GETI 提示词要求】
 - 严格遵循 GETI 法则：G(流派) + E(情绪/能量) + T(质感/乐器) + I(意图/结构/风格/速度)
@@ -2108,7 +2119,9 @@ const COMBINED_PROMPT_CAPTIONER = `你将收到一段由 Qwen3-Omni-Captioner �
 请先在内部完成信息归纳和必要翻译，但不要输出推理过程，只输出最终 JSON。
 
 任务目标：
-基于同一份描述输出中英双语 GETI 提示词。
+基于同一份描述同时输出：
+1. 一段给用户看的中文摘要
+2. 中英双语 GETI 提示词。
 
 特别要求：
 - 即使输入主要是英文，也必须同时输出 geti_prompt.en 和 geti_prompt.zh
@@ -2223,6 +2236,7 @@ async function generateGetiPromptOnly(apiKey, audioDescription, options = {}) {
 
   const parsed = parseCombinedAnalysisText(data.choices?.[0]?.message?.content || '');
   return {
+    optimizedDescription: parsed.optimizedDescription || '',
     getiPrompt: parsed.getiPrompt || { zh: '', en: '' },
     usage: data.usage || null,
     meta: parsed.meta || null
@@ -2365,6 +2379,7 @@ function buildPrimaryTypeDecisionPrompt({ audioDescription = '', asrTranscript =
     '- 配乐：更偏功能型、叙事型、场景型、主题型音乐，用于影视、游戏、纪录片、广告、短视频、旁白、冥想、背景等；纯器乐也可能是配乐。',
     '',
     '【高优先级规则】',
+    '- 只要 ASR 已识别出稳定歌词文本，就必须优先判成歌曲，不能继续判成配乐。',
     '- 不能因为“无人声”就默认判成歌曲。',
     '- 只要功能/场景/主题导向明显，就应优先判成配乐。',
     '- 如果描述更像舞曲单曲、风格作品、艺人表演内容，则更倾向歌曲。',
@@ -2430,8 +2445,48 @@ async function decidePrimaryType(apiKey, audioDescription, asrTranscript = '', o
   }
 }
 
-function buildTagExtractionPromptV3(audioDescription, primaryTypeDecision = null) {
+async function generateTagCResult(apiKey, audioDescription, asrTranscript = '', options = {}) {
+  let optimizedDescription = normalizeParagraphText(options.optimizedDescription || '');
+  let usageSummary = null;
+
+  if (!optimizedDescription) {
+    try {
+      const summaryResult = await generateGetiPromptOnly(apiKey, audioDescription, {
+        sourceModel: options.sourceModel || ''
+      });
+      optimizedDescription = normalizeParagraphText(summaryResult.optimizedDescription || '');
+      usageSummary = summaryResult.usage || null;
+    } catch (error) {
+      console.error('TagC summary generation failed:', error.message || error);
+    }
+  }
+
+  const decisionResult = await decidePrimaryType(apiKey, audioDescription, asrTranscript, {
+    filename: options.filename || ''
+  });
+  const tagResult = await extractStructuredTagsV3(apiKey, audioDescription, {
+    primaryTypeDecision: decisionResult.decision,
+    optimizedDescription,
+    asrTranscript
+  });
+  const parsed = splitTagOutput(tagResult.text);
+  const normalized = normalizeStructuredTagPayloadV3(parsed.structuredTags || '', parsed.readableVersion || '');
+
+  return {
+    primaryTypeDecision: normalizePrimaryTypeDecision(decisionResult.decision),
+    optimizedDescription,
+    structuredTagsV3: normalized.structuredTags || '',
+    readableVersionV3: normalized.readableVersion || '',
+    usageSummary,
+    usagePrimaryTypeDecision: decisionResult.usage || null,
+    usageTagsV3: tagResult.usage || null
+  };
+}
+
+function buildTagExtractionPromptV3(audioDescription, primaryTypeDecision = null, context = {}) {
   const normalizedDecision = normalizePrimaryTypeDecision(primaryTypeDecision);
+  const normalizedSummary = normalizeMultilineText(context.optimizedDescription || '', 1200);
+  const normalizedAsr = normalizeMultilineText(context.asrTranscript || '', 1200);
   const decisionBlock = normalizedDecision
     ? [
         '【一级分类预判（必须遵守）】',
@@ -2447,8 +2502,15 @@ function buildTagExtractionPromptV3(audioDescription, primaryTypeDecision = null
 
   return [
     TAG_EXTRACTION_PROMPT_V3,
+    '【补充证据使用规则】',
+    '- 你会同时收到 3 份材料：原始音频理解、中文摘要、ASR 转写。',
+    '- 中文摘要是对原始音频理解的压缩归纳，优先帮助你抓主线；更细的风格、乐器、结构线索，要回到原始音频理解核实。',
+    '- 人声、歌词、语言相关判断优先参考 ASR；如果 ASR 没有稳定歌词，不要只因零散拟声词就强行判成歌曲。',
+    '- 原始音频理解与中文摘要如果有轻微措辞差异，以原始音频理解里的明确细节为准；如果 ASR 与前两者冲突，歌词/人声线索以 ASR 为准。',
     decisionBlock,
-    normalizeMultilineText(audioDescription, 3200)
+    normalizedSummary ? `【中文摘要】\n${normalizedSummary}` : '',
+    `【原始音频理解】\n${normalizeMultilineText(audioDescription, 3200)}`,
+    normalizedAsr ? `【ASR 转写】\n${normalizedAsr}` : ''
   ].filter(Boolean).join('\n');
 }
 
@@ -2517,7 +2579,10 @@ async function extractStructuredTagsV3(apiKey, audioDescription, options = {}) {
     temperature: 0.15,
     messages: [{
       role: 'user',
-      content: buildTagExtractionPromptV3(audioDescription, options.primaryTypeDecision || null)
+      content: buildTagExtractionPromptV3(audioDescription, options.primaryTypeDecision || null, {
+        optimizedDescription: options.optimizedDescription || '',
+        asrTranscript: options.asrTranscript || ''
+      })
     }]
   };
 
@@ -3697,19 +3762,24 @@ async function runPostProcessTasks(apiKey, audioDescription, asrTranscript, opti
   let structuredTags = null, readableVersion = '', usageTags = null;
   let structuredTagsV2 = null, readableVersionV2 = '', usageTagsV2 = null;
   let structuredTagsV3 = null, readableVersionV3 = '', usageTagsV3 = null;
+  let sharedCombinedContextPromise = null;
 
   const taskSpecs = [];
+
+  if (includeCombined || includeTags) {
+    sharedCombinedContextPromise = runTimedTask(
+      logger,
+      `${labelPrefix}_combined`,
+      () => generateGetiPromptOnly(apiKey, audioDescription, { sourceModel }),
+      { sourceModel, labelPrefix }
+    );
+  }
 
   if (includeCombined) {
     taskSpecs.push({
       key: 'combined',
       label: '风格提示 结构版（GETI）',
-      promise: runTimedTask(
-        logger,
-        `${labelPrefix}_combined`,
-        () => analyzeAndGenerate(apiKey, audioDescription, { sourceModel }),
-        { sourceModel, labelPrefix }
-      )
+      promise: sharedCombinedContextPromise
     });
   }
   if (includeAnnotation) {
@@ -3735,17 +3805,25 @@ async function runPostProcessTasks(apiKey, audioDescription, asrTranscript, opti
     taskSpecs.push({
       key: 'tagsC',
       label: '标签 C',
-      promise: runTimedTask(logger, `${labelPrefix}_tags_c`, async () => {
-        const decisionResult = await decidePrimaryType(apiKey, audioDescription, '', { filename });
-        const tagResult = await extractStructuredTagsV3(apiKey, audioDescription, {
-          primaryTypeDecision: decisionResult.decision
-        });
-        return {
-          ...tagResult,
-          primaryTypeDecision: decisionResult.decision,
-          usagePrimaryTypeDecision: decisionResult.usage || null
-        };
-      })
+      promise: runTimedTask(
+        logger,
+        `${labelPrefix}_tags_c`,
+        async () => {
+          let combinedContext = null;
+          if (sharedCombinedContextPromise) {
+            try {
+              combinedContext = await sharedCombinedContextPromise;
+            } catch (error) {
+              if (includeCombined) throw error;
+            }
+          }
+          return generateTagCResult(apiKey, audioDescription, asrTranscript, {
+            filename,
+            sourceModel,
+            optimizedDescription: combinedContext?.optimizedDescription || ''
+          });
+        }
+      )
     });
   }
 
@@ -3794,22 +3872,22 @@ async function runPostProcessTasks(apiKey, audioDescription, asrTranscript, opti
     }
 
     if (spec.key === 'combined') {
-      usageCombined = taskResult.value.usage;
-      const parsedCombined = parseCombinedAnalysisText(taskResult.value.text);
-      optimizedDescription = parsedCombined.optimizedDescription || '';
-      getiPrompt = parsedCombined.getiPrompt || { zh: '', en: '' };
+      usageCombined = taskResult.value.usage || null;
+      optimizedDescription = taskResult.value.optimizedDescription || '';
+      getiPrompt = taskResult.value.getiPrompt || { zh: '', en: '' };
       const hasEnglish = !!getiPrompt.en;
       const hasChinese = !!getiPrompt.zh;
 
       const parseMeta = {
         sourceModel,
         labelPrefix,
-        parseMode: parsedCombined.meta?.parseMode || 'unknown',
-        hasDescriptionSection: !!parsedCombined.meta?.hasDescriptionSection,
-        hasGetiSection: !!parsedCombined.meta?.hasGetiSection,
+        parseMode: taskResult.value.meta?.parseMode || 'unknown',
+        hasDescriptionSection: !!taskResult.value.meta?.hasDescriptionSection,
+        hasGetiSection: !!taskResult.value.meta?.hasGetiSection,
         hasEnglish,
         hasChinese,
-        jsonError: parsedCombined.meta?.jsonError || '',
+        hasOptimizedDescription: !!optimizedDescription,
+        jsonError: taskResult.value.meta?.jsonError || '',
         zhChars: getiPrompt.zh.length,
         enChars: getiPrompt.en.length
       };
@@ -3819,7 +3897,7 @@ async function runPostProcessTasks(apiKey, audioDescription, asrTranscript, opti
       } else {
         logger?.error('geti_parse_incomplete', {
           ...parseMeta,
-          responsePreview: summarizeTextForLog(taskResult.value.text)
+          responsePreview: summarizeTextForLog(JSON.stringify(taskResult.value || {}))
         });
       }
       return;
@@ -3855,13 +3933,17 @@ async function runPostProcessTasks(apiKey, audioDescription, asrTranscript, opti
     }
 
     if (spec.key === 'tagsC') {
-      usageTagsV3 = taskResult.value.usage;
+      usageTagsV3 = taskResult.value.usageTagsV3 || null;
       usagePrimaryTypeDecision = taskResult.value.usagePrimaryTypeDecision || null;
+      if (!usageCombined && taskResult.value.usageSummary) {
+        usageCombined = taskResult.value.usageSummary;
+      }
+      if (!optimizedDescription && taskResult.value.optimizedDescription) {
+        optimizedDescription = taskResult.value.optimizedDescription;
+      }
       primaryTypeDecision = normalizePrimaryTypeDecision(taskResult.value.primaryTypeDecision);
-      const parsed = splitTagOutput(taskResult.value.text);
-      const normalized = normalizeStructuredTagPayloadV3(parsed.structuredTags || '', parsed.readableVersion || '');
-      structuredTagsV3 = normalized.structuredTags || null;
-      readableVersionV3 = normalized.readableVersion || '';
+      structuredTagsV3 = taskResult.value.structuredTagsV3 || null;
+      readableVersionV3 = taskResult.value.readableVersionV3 || '';
     }
   });
 
@@ -4274,6 +4356,7 @@ app.post('/api/generate-output', upload.single('audio'), async (req, res) => {
     let base64Audio = null;
     const pendingRawPromises = new Map();
     const pendingTagPromises = new Map();
+    const pendingGetiPromises = new Map();
     let pendingAsrPromise = null;
 
     const buildGenerateOutputResponse = () => {
@@ -4413,22 +4496,37 @@ app.post('/api/generate-output', upload.single('audio'), async (req, res) => {
 
       const tagPromise = (async () => {
         const raw = await ensureRawForModel(model);
-        const result = await runPostProcessTasks(apiKey, raw.text || '', '', {
-          includeCombined: false,
-          includeTags: true,
-          includeAnnotation: false,
-          includeAllTagVariants: false,
-          includeLyric: false,
-          logger: requestLogger,
-          labelPrefix: `cache_${model.replace(/[^a-z0-9]+/gi, '_').toLowerCase()}_tag`,
+        let tagAsrTranscript = '';
+        let foundationContext = null;
+        try {
+          const asr = await ensureAsrResult();
+          tagAsrTranscript = asr.text || '';
+        } catch (error) {
+          requestLogger.warn('tag_generation_asr_unavailable', {
+            model,
+            message: error?.message || 'ASR unavailable'
+          });
+        }
+
+        try {
+          foundationContext = await ensureGetiResult(model);
+        } catch (error) {
+          requestLogger.warn('tag_generation_summary_unavailable', {
+            model,
+            message: error?.message || 'summary unavailable'
+          });
+        }
+
+        const result = await generateTagCResult(apiKey, raw.text || '', tagAsrTranscript, {
+          filename: req.file.originalname || '',
           sourceModel: model,
-          filename: req.file.originalname || ''
+          optimizedDescription: foundationContext?.optimizedDescription || ''
         });
 
         bucket.outputs.tag = {
           structuredTagsV3: result.structuredTagsV3 || '',
           readableVersionV3: result.readableVersionV3 || '',
-          usageTagsV3: result.usage?.tagsV3 || null,
+          usageTagsV3: result.usageTagsV3 || null,
           primaryTypeDecision: result.primaryTypeDecision || null,
           tagPipelineVersion: TAG_C_PIPELINE_VERSION
         };
@@ -4438,7 +4536,7 @@ app.post('/api/generate-output', upload.single('audio'), async (req, res) => {
         pushCostRow(actionRows, {
           part: '标签C',
           model: 'qwen-plus',
-          cost: calcPlusTaskCost(result.usage?.primaryTypeDecision || null) + calcPlusTaskCost(result.usage?.tagsV3 || null),
+          cost: calcPlusTaskCost(result.usagePrimaryTypeDecision || null) + calcPlusTaskCost(result.usageTagsV3 || null),
           note: '一级分类纠偏 + 文本整理'
         });
         return bucket.outputs.tag;
@@ -4450,31 +4548,30 @@ app.post('/api/generate-output', upload.single('audio'), async (req, res) => {
       return tagPromise;
     };
 
-    const ensureActionOutput = async model => {
+    const ensureGetiResult = async model => {
       const bucket = ensureCachedModelBucket(cache, model);
-      if (action === 'understand') {
+      const existingOutput = bucket.outputs?.geti || null;
+      const hasSummary = !!String(existingOutput?.optimizedDescription || '').trim();
+      const hasPrompt = !!(
+        String(existingOutput?.getiPrompt?.zh || '').trim()
+        || String(existingOutput?.getiPrompt?.en || '').trim()
+      );
+
+      if (hasSummary && hasPrompt) {
+        return existingOutput;
+      }
+      if (pendingGetiPromises.has(model)) {
+        return pendingGetiPromises.get(model);
+      }
+
+      const getiPromise = (async () => {
         const raw = await ensureRawForModel(model);
-        return {
-          understood: true,
-          audioDescription: raw.text || ''
-        };
-      }
-
-      const outputKey = getActionOutputKey(action);
-      if (action !== 'lyric_explain' && bucket.outputs?.[outputKey]) return bucket.outputs[outputKey];
-
-      const raw = await ensureRawForModel(model);
-
-      if (action === 'tag') {
-        return ensureTagResult(model);
-      }
-
-      if (action === 'geti') {
         const result = await generateGetiPromptOnly(apiKey, raw.text || '', {
           sourceModel: model
         });
 
         bucket.outputs.geti = {
+          optimizedDescription: result.optimizedDescription || '',
           getiPrompt: result.getiPrompt || { zh: '', en: '' },
           usageGeti: result.usage || null
         };
@@ -4488,7 +4585,34 @@ app.post('/api/generate-output', upload.single('audio'), async (req, res) => {
           note: '文本整理'
         });
         return bucket.outputs.geti;
+      })().finally(() => {
+        pendingGetiPromises.delete(model);
+      });
+
+      pendingGetiPromises.set(model, getiPromise);
+      return getiPromise;
+    };
+
+    const ensureActionOutput = async model => {
+      const bucket = ensureCachedModelBucket(cache, model);
+      if (action === 'understand') {
+        const raw = await ensureRawForModel(model);
+        return {
+          understood: true,
+          audioDescription: raw.text || ''
+        };
       }
+
+      const outputKey = getActionOutputKey(action);
+      if (action === 'tag') {
+        return ensureTagResult(model);
+      }
+      if (action === 'geti') {
+        return ensureGetiResult(model);
+      }
+      if (action !== 'lyric_explain' && bucket.outputs?.[outputKey]) return bucket.outputs[outputKey];
+
+      const raw = await ensureRawForModel(model);
 
       if (action === 'geti_v2') {
         const [asr, tag] = await Promise.all([
@@ -4626,9 +4750,10 @@ app.post('/api/generate-output', upload.single('audio'), async (req, res) => {
     const asrPromise = needsAsr ? ensureAsrResult() : null;
 
     if (action === 'understand') {
-      const [asrResult, tagResult] = await Promise.allSettled([
+      const [asrResult, tagResult, getiResult] = await Promise.allSettled([
         asrPromise,
-        ensureTagResult(CAPTIONER_MODEL)
+        ensureTagResult(CAPTIONER_MODEL),
+        ensureGetiResult(CAPTIONER_MODEL)
       ]);
 
       if (asrResult.status === 'rejected') {
@@ -4641,6 +4766,14 @@ app.post('/api/generate-output', upload.single('audio'), async (req, res) => {
         const tagError = formatSourceError('标签C', tagResult.reason?.message || '标签C 生成失败');
         requestLogger.error('output_generation_failed', { model: CAPTIONER_MODEL, action, message: tagError });
         return res.status(500).json({ error: tagError, requestId: requestLogger.requestId });
+      }
+
+      if (getiResult.status === 'rejected') {
+        requestLogger.error('foundation_summary_generation_failed', {
+          model: CAPTIONER_MODEL,
+          action,
+          message: getiResult.reason?.message || 'Captioner 中文摘要生成失败'
+        });
       }
 
       return res.json(buildGenerateOutputResponse());
@@ -5021,10 +5154,54 @@ app.post('/api/analyze', upload.single('audio'), async (req, res) => {
         annotationCount: asrAnnotations.length
       });
 
+      if (enableTagExtraction && shouldPromoteSongFromAsr(asrTranscript, primaryTypeDecision)) {
+        sendProgress({
+          step: 3,
+          stageLabel: '步骤 3/3 · 标签纠偏',
+          percent: 80,
+          message: 'ASR 检测到稳定歌词，正在按歌曲纠偏标签C...',
+          detail: '纠偏任务 0/1'
+        });
+
+        const correctedTagC = await runTimedTask(
+          requestLogger,
+          'primary_tag_correction',
+          () => generateTagCResult(apiKey, audioDescription, asrTranscript, {
+            filename: req.file.originalname || '',
+            sourceModel: CAPTIONER_MODEL,
+            optimizedDescription
+          })
+        );
+
+        optimizedDescription = correctedTagC.optimizedDescription || optimizedDescription;
+        primaryTypeDecision = correctedTagC.primaryTypeDecision || primaryTypeDecision;
+        structuredTagsV3 = correctedTagC.structuredTagsV3 || structuredTagsV3;
+        readableVersionV3 = correctedTagC.readableVersionV3 || readableVersionV3;
+        if (correctedTagC.usageSummary) {
+          usageCombined = mergeTokenUsage(usageCombined, correctedTagC.usageSummary);
+        }
+        usagePrimaryTypeDecision = mergeTokenUsage(
+          usagePrimaryTypeDecision,
+          correctedTagC.usagePrimaryTypeDecision
+        );
+        usageTagsV3 = mergeTokenUsage(
+          usageTagsV3,
+          correctedTagC.usageTagsV3
+        );
+
+        sendProgress({
+          step: 3,
+          stageLabel: '步骤 3/3 · 标签纠偏',
+          percent: 83,
+          message: '标签C 一级分类已按 ASR 歌词纠偏为歌曲，正在继续生成歌词结构...',
+          detail: '纠偏任务 1/1'
+        });
+      }
+
       sendProgress({
         step: 3,
         stageLabel: '步骤 3/3 · 歌词结构补全',
-        percent: 80,
+        percent: 84,
         message: '正在基于 Captioner 原始文字 + ASR 转写生成歌词结构...',
         detail: '歌词结构任务 0/1'
       });
@@ -5042,7 +5219,7 @@ app.post('/api/analyze', upload.single('audio'), async (req, res) => {
           sendProgress({
             step: 3,
             stageLabel: '步骤 3/3 · 歌词结构补全',
-            percent: mapProgressRange(completed, total, 80, 94),
+            percent: mapProgressRange(completed, total, 84, 94),
             message: '正在基于 Captioner 原始文字 + ASR 转写生成歌词结构...',
             detail: `歌词结构任务 ${completed}/${total}${label ? `，已完成：${label}` : ''}`
           });

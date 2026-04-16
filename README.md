@@ -5,6 +5,7 @@
 ## 当前状态
 
 - 仓库目录：`mp3tag2-omini-v4-Captioner`
+- GitHub 仓库：`https://github.com/milkr/mp3tag2-omini-v4-Captioner`
 - 默认端口：`42617`
 - 浏览器页签标题：`mp3totags_v3`
 - 页面大标题：`mp32tag_Captioner`
@@ -16,9 +17,10 @@
 点击 `理解音频并生成标签` 后：
 
 1. 先跑 `Captioner`
-2. 立即基于 `Captioner 原始描述` 生成 `标签C`
+2. 先基于 `Captioner 原始描述` 快速生成一版 `标签C`
 3. 同步返回 `ASR 歌词 / 转写`
-4. 再按需生成：
+4. 如果 `ASR` 识别出稳定歌词，会把 `标签C` 一级分类纠偏为 `歌曲`，并刷新最终 `标签C`
+5. 再按需生成：
    - `歌词结构`
    - `歌词结构 -> 生成理解内容`
    - `风格提示 结构版（GETI）`
@@ -26,9 +28,9 @@
 
 当前重点变化：
 
-- `TagC` 现在只看 `Captioner 原始描述`
-- `ASR` 不再参与 `TagC` 一级分类
-- `ASR` 也不再阻塞 `TagC` 首屏产出
+- `TagC` 首屏仍优先基于 `Captioner 原始描述` 快速返回
+- 如果 `ASR` 返回稳定歌词，`TagC` 一级分类会被纠偏为 `歌曲`
+- `ASR` 不阻塞 `TagC` 首屏产出，但会参与最终一级分类纠偏
 - `ASR` 继续用于转写和歌词结构链路
 
 ## TagC 规则摘要
@@ -81,6 +83,8 @@ ANALYZE_ASR_MODE=sync
 
 说明：
 
+- 仓库不包含真实 key
+  - `.env` 已被 `.gitignore` 忽略，不会进入版本库
 - `PORT=42617`
   - 当前项目固定使用这个端口，避免和常见本地服务冲突
 - `ANALYZE_ASR_MODE=sync`
